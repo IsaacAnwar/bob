@@ -23,6 +23,12 @@ const nonInteractiveFlags = new Set([
   "-p", "--print", "--mode", "--export", "--list-models", "-h", "--help", "-v", "--version",
 ]);
 
+if (args[0] === "auth" && args.some((arg) => /anthropic|claude/i.test(arg)) &&
+  (args[1] === "print-bearer-token" || (args[1] === "login" && !args.includes("--api-key")))) {
+  console.error("Bob uses your Claude plan through your own Claude Code. Run: claude auth login");
+  process.exit(1);
+}
+
 let entry = pi;
 let launchArgs = args;
 if (!adminCommands.has(args[0])) {
@@ -31,6 +37,7 @@ if (!adminCommands.has(args[0])) {
   const interactive = process.stdin.isTTY && process.stdout.isTTY &&
     !flags.some((arg) => nonInteractiveFlags.has(arg) || arg.startsWith("--mode="));
   launchArgs = [
+    "--extension", join(root, "claude", "index.ts"),
     "--extension", join(root, "workspace", "index.ts"),
     ...[skill, lesson, notebook, plainWords].flatMap((path) => ["--skill", path]),
     ...[skill, plainWords].flatMap((path) => ["--append-system-prompt", path]),

@@ -37,7 +37,12 @@ npm.cmd run setup
 npm.cmd start
 ```
 
-In your first session, use `/login` to connect a supported provider and `/model` to select a model.
+In your first session, connect a model:
+
+- **Claude plan:** install [Claude Code](https://claude.com/claude-code), run `claude auth login`, then type `/claude` in Bob. Bob runs your own Claude Code in the background, so you sign in with Anthropic directly and Bob never sees your login. Usage counts toward your plan. If `ANTHROPIC_API_KEY` is set, Claude Code uses that key instead.
+- **Anything else:** use `/login` to connect a supported provider. An Anthropic API key works here too.
+
+Use `/model` to switch models.
 
 <details>
 <summary>Install and dependency details</summary>
