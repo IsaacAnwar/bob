@@ -1,6 +1,6 @@
 ---
 name: lesson
-description: Teach a topic from the beginning on notebook pages, then test the learner on it. Use whenever the learner asks to learn, study, or understand a topic, or asks for study material, a lesson, an interactive page, or a visual explanation.
+description: Teach a topic from the beginning on lesson pages, then test the learner on it. Use whenever the learner asks to learn, study, or understand a topic, or asks for study material, a lesson, an interactive page, or a visual explanation.
 ---
 
 # Teach first, then test
@@ -18,12 +18,12 @@ If the topic is too big for seven steps, teach the first piece and say what come
 
 ## Write each step
 
-One step is one open spread. The left page explains and the right page shows.
+One step is one screen. The left side explains and the right side shows.
 
 - **Heading.** A full, plain statement of the idea, such as "The slope says which way to go".
 - **Explanation, 60 to 130 words.** Start from something familiar. Say what the thing is, then why it works. Define each new word in the sentence where it first appears, with `<dfn>`.
 - **Key line.** One sentence of 24 words or fewer that states the point of the step.
-- **Right page.** At least half of the steps need a figure, and at least one step needs a worked example. A step can have both, which fills the page well. Use a figure the learner can move, and a worked example that shows every bit of the arithmetic. Give the caption a clear instruction: what to move and what to watch.
+- **Right side.** At least half of the steps need a figure, and at least one step needs a worked example. A step can have both, which fills the screen well. Use a figure the learner can move, and a worked example that shows every bit of the arithmetic. Give the caption a clear instruction: what to move and what to watch.
 
 The first step answers what the thing is and what problem it solves. Leave out history and applications.
 
@@ -39,6 +39,6 @@ Three to six questions in one section at the end. Never put a question inside a 
 
 ## Show it
 
-Call `make_page` with `kind: "lesson"`. When it opens, reply with one or two sentences that say where to start. Keep the teaching on the page.
+Call `make_page` with `kind: "lesson"`. When it opens, reply with one or two sentences that say where to start. End the reply with the link that `make_page` returns. Keep the teaching on the page.
 
 When the learner sends test results, go through each missed question. Find the idea they mixed up, explain it a different way from the page, and ask them one new question about it. If they say they do not get a step, explain it with a new everyday example and check the earlier step it depends on.

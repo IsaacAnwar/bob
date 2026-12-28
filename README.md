@@ -72,19 +72,19 @@ Open the checkout in Claude Code and run `/setup-pi-learn`. Other coding agents 
 
 > My classifier has 95% accuracy on a dataset with 95% negatives. Compare it with a classifier that always predicts negative. Show both class recalls and explain what I can conclude.
 
-## Learn in the notebook
+## Learn in the browser
 
 Ask to learn something, or type `/study`.
 
 > Teach me how overfitting works.
 
-Bob opens a page in your browser with your terminal chat on the left and an open notebook on the right. Both show the same session, so you can type in either one. Each lesson starts from the beginning, explains one idea per step with a picture or a worked example, and ends with a short test on what it taught. Select any text to ask about it, or press **I don't get this step** for another explanation. Unused lines are for your own notes, which stay in that browser.
+Bob replies with a link and opens the page in your browser, with your terminal chat on the left and the lesson on the right. Both show the same session, so you can type in either one. Each lesson starts from the beginning, explains one idea per step with a picture or a worked example, and ends with a short test on what it taught. Select any text to ask about it, or press **I don't get this step** for another explanation. You can add a note to each step, and notes stay in that browser. The chat folds into a slim bar with **Chat** and **Pages** buttons.
 
 The page runs on your computer at `127.0.0.1` while Bob is open, and only your browser can connect with the private link Bob opens.
 
-The [lesson skill](skills/lesson/SKILL.md) sets how Bob teaches. The [notebook skill](skills/notebook/SKILL.md) gives every page the same paper, type, colors, and light and dark button. The [plain words skill](skills/plain-words/SKILL.md) keeps the writing in clear, full sentences. Finished pages are single files that work offline, saved in `~/Lessons` or the folder set with `PI_LEARN_LESSONS`. If Chrome is installed, Bob tests each page before showing it.
+The [lesson skill](skills/lesson/SKILL.md) sets how Bob teaches. The [notebook skill](skills/notebook/SKILL.md) gives every page the same layout, type, colors, and light and dark button. The [plain words skill](skills/plain-words/SKILL.md) keeps the writing in clear, full sentences. Finished pages are single files that work offline, saved in `~/Lessons` or the folder set with `PI_LEARN_LESSONS`. If Chrome is installed, Bob tests each page before showing it.
 
-The bundled fonts are Newsreader, Instrument Sans, and JetBrains Mono, under the [SIL Open Font License](skills/notebook/assets/fonts/OFL.txt).
+The bundled fonts are Instrument Sans and JetBrains Mono, under the [SIL Open Font License](skills/notebook/assets/fonts/OFL.txt).
 
 ## Use in Herdr
 

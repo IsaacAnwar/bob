@@ -13,7 +13,6 @@ const files = {
   "/app.js": [join(publicFolder, "app.js"), "text/javascript"],
   "/paper.css": [join(notebookAssets, "paper.css"), "text/css"],
   "/fonts/ui.woff2": [join(notebookAssets, "fonts", "instrument_sans-400_700-latin.woff2"), "font/woff2"],
-  "/fonts/newsreader.woff2": [join(notebookAssets, "fonts", "newsreader-400_700-latin.woff2"), "font/woff2"],
   "/fonts/code.woff2": [join(notebookAssets, "fonts", "jetbrains_mono-400_600-latin.woff2"), "font/woff2"],
 };
 const appPolicy = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; frame-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
@@ -79,7 +78,7 @@ export function createWorkspace(keyFile) {
         "set-cookie": `bob${port}=${key}; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000`,
       });
     }
-    if (!allowed(request)) return reply(response, 403, "text/plain; charset=utf-8", "Type /study in Bob to open your notebook.");
+    if (!allowed(request)) return reply(response, 403, "text/plain; charset=utf-8", "Type /study in Bob to open your lessons.");
     if (request.method === "GET" && files[path]) {
       const [file, type] = files[path];
       return reply(response, 200, type, readFileSync(file), path === "/" ? { "content-security-policy": appPolicy } : {});
@@ -87,7 +86,7 @@ export function createWorkspace(keyFile) {
     if (request.method === "GET" && path.startsWith("/pages/")) {
       const slug = path.match(/^\/pages\/([^/]+)\.html$/)?.[1] ?? "";
       const file = join(pagesFolder(), `${slug}.html`);
-      if (!isSlug(slug) || !existsSync(file)) return reply(response, 404, "text/plain", "That page is not in your notebook.");
+      if (!isSlug(slug) || !existsSync(file)) return reply(response, 404, "text/plain", "That page is not in your lessons.");
       return reply(response, 200, "text/html; charset=utf-8", readFileSync(file), { "content-security-policy": pagePolicy });
     }
     if (request.method === "GET" && path === "/events") {
@@ -138,6 +137,7 @@ export function createWorkspace(keyFile) {
       })().catch((error) => { starting = undefined; throw error; });
       return starting;
     },
+    address: (page) => `${origin()}/?page=${page}`,
     link: (page) => `${origin()}/?key=${key}${page ? `&page=${page}` : ""}`,
     attach(next, messages, name) {
       session = next;

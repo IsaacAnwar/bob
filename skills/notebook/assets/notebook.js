@@ -9,6 +9,7 @@ const ICONS = {
   moon: '<path d="M19.6 14.4A8.2 8.2 0 1 1 10.2 4a6.6 6.6 0 0 0 9.4 10.4z"/>',
   next: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  cross: '<path d="M7 7l10 10M17 7L7 17"/>',
   tick: '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
 };
 const icon = (name) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
@@ -60,6 +61,10 @@ function paint(color) {
   if (!["ink", "pen", "red", "green", "marker"].includes(color)) throw new Error(`Unknown notebook color "${color}". Use ink, pen, red, green, or marker.`);
   return `var(--${color})`;
 }
+function tint(color) {
+  const full = paint(color);
+  return color === true || color === "marker" ? full : `color-mix(in srgb, ${full} 18%, var(--page))`;
+}
 function known(...values) {
   if (!values.every(Number.isFinite)) throw new Error("A drawn value is not a finite number");
 }
@@ -75,7 +80,7 @@ function prepare(selector, height, name) {
   return svg;
 }
 function writing(x, y, words, color, anchor) {
-  return node("text", { x, y, "text-anchor": anchor, "font-size": 15, style: `fill: ${paint(color)}; paint-order: stroke; stroke: var(--paper); stroke-width: 6px; stroke-linejoin: round` }, words);
+  return node("text", { x, y, "text-anchor": anchor, style: `fill: ${paint(color)}; paint-order: stroke; stroke: var(--stage); stroke-width: 5px; stroke-linejoin: round` }, words);
 }
 function ticks([low, high]) {
   const raw = (high - low) / 4;
@@ -100,20 +105,20 @@ function plot(selector, { x, y, xlabel = "", ylabel = "" }) {
   const shapes = node("g", { "clip-path": `url(#${clip})` });
   const marks = node("g", {});
   const floor = y[0] < 0 && y[1] > 0 ? py(0) : box.bottom;
-  const halo = { style: "paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round" };
+  const halo = { style: "paint-order: stroke; stroke: var(--stage); stroke-width: 5px; stroke-linejoin: round" };
   for (const d of [straight(box.left, box.top - 10, box.left, box.bottom), straight(box.left, floor, box.right + 8, floor)]) {
     frame.append(node("path", { d, fill: "none", stroke: "var(--ink)", "stroke-width": 1.4, "stroke-linecap": "round" }));
   }
   for (const value of ticks(y)) {
     frame.append(node("line", { x1: box.left - 5, x2: box.left, y1: py(value), y2: py(value), stroke: "var(--ink)", "stroke-width": 1.4 }));
-    frame.append(node("text", { x: box.left - 9, y: py(value) + 5, "text-anchor": "end", "font-size": 13, ...halo }, value));
+    frame.append(node("text", { x: box.left - 9, y: py(value) + 5, "text-anchor": "end", class: "tick", ...halo }, value));
   }
   for (const value of ticks(x)) {
     frame.append(node("line", { x1: px(value), x2: px(value), y1: box.bottom, y2: box.bottom + 5, stroke: "var(--ink)", "stroke-width": 1.4 }));
-    frame.append(node("text", { x: px(value), y: box.bottom + 21, "text-anchor": "middle", "font-size": 13, ...halo }, value));
+    frame.append(node("text", { x: px(value), y: box.bottom + 21, "text-anchor": "middle", class: "tick", ...halo }, value));
   }
-  frame.append(node("text", { x: box.left - 10, y: 20, "font-size": 14, ...halo }, ylabel));
-  frame.append(node("text", { x: box.right, y: box.bottom + 46, "text-anchor": "end", "font-size": 14, ...halo }, xlabel));
+  frame.append(node("text", { x: box.left - 10, y: 20, ...halo }, ylabel));
+  frame.append(node("text", { x: box.right, y: box.bottom + 46, "text-anchor": "end", ...halo }, xlabel));
   svg.append(defs, frame, shapes, marks);
 
   const trace = (fn, from, to) => {
@@ -142,7 +147,7 @@ function plot(selector, { x, y, xlabel = "", ylabel = "" }) {
     },
     dot(atX, atY, label, color = "red") {
       known(atX, atY);
-      marks.append(node("circle", { cx: px(atX), cy: Math.max(box.top, Math.min(box.bottom, py(atY))), r: 5.5, fill: paint(color), stroke: "var(--paper)", "stroke-width": 2 }));
+      marks.append(node("circle", { cx: px(atX), cy: Math.max(box.top, Math.min(box.bottom, py(atY))), r: 5.5, fill: paint(color), stroke: "var(--stage)", "stroke-width": 2 }));
       if (label !== undefined) api.text(atX, atY, label, color);
     },
     text(atX, atY, words, color = "ink") {
@@ -170,20 +175,21 @@ function sketch(selector, { height = 280, name = "Sketch", width = WIDTH } = {})
     clear() { layer.replaceChildren(); },
     box(x, y, w, h, label, color = "pen", fill) {
       inside(x, y); inside(x + w, y + h);
-      layer.append(node("rect", { x, y, width: w, height: h, rx: 4, fill: fill ? paint(fill) : "var(--paper)", stroke: paint(color), "stroke-width": 1.8 }));
-      if (label !== undefined) layer.append(node("text", { x: x + w / 2, y: y + h / 2 + 6, "data-room": w - 8, "text-anchor": "middle", "font-size": 15 }, label));
+      layer.append(node("rect", { x, y, width: w, height: h, rx: 4, fill: fill ? tint(fill) : "var(--page)", stroke: paint(color), "stroke-width": 1.8 }));
+      if (label !== undefined) layer.append(node("text", { x: x + w / 2, y: y + h / 2 + 6, "data-room": w - 8, "text-anchor": "middle" }, label));
     },
     circle(x, y, r, label, color = "pen", fill) {
       inside(x - r, y - r); inside(x + r, y + r);
-      layer.append(node("circle", { cx: x, cy: y, r, fill: fill ? paint(fill) : "var(--paper)", stroke: paint(color), "stroke-width": 1.8 }));
-      if (label !== undefined) layer.append(node("text", { x, y: y + 6, "data-room": r * 2 - 6, "text-anchor": "middle", "font-size": 15 }, label));
+      layer.append(node("circle", { cx: x, cy: y, r, fill: fill ? tint(fill) : "var(--page)", stroke: paint(color), "stroke-width": 1.8 }));
+      if (label !== undefined) layer.append(node("text", { x, y: y + 6, "data-room": r * 2 - 6, "text-anchor": "middle" }, label));
     },
     line(x1, y1, x2, y2, color = "ink") { inside(x1, y1); inside(x2, y2); stroke(straight(x1, y1, x2, y2), color); },
     arrow(x1, y1, x2, y2, color = "ink") {
       inside(x1, y1); inside(x2, y2);
       const angle = Math.atan2(y2 - y1, x2 - x1);
       const head = (turn) => `M${x2} ${y2}L${x2 - 12 * Math.cos(angle + turn)} ${y2 - 12 * Math.sin(angle + turn)}`;
-      stroke(straight(x1, y1, x2, y2) + head(0.5) + head(-0.45), color);
+      stroke(straight(x1, y1, x2, y2) + head(0.5) + head(-0.5), color);
+      layer.lastChild.dataset.tip = `${x2} ${y2}`;
     },
     text(x, y, words, color = "ink", anchor = "middle") { inside(x, y); layer.append(writing(x, y, words, color, anchor)); },
   };
@@ -218,8 +224,6 @@ function play(selector, draw) {
 
 const stage = { at: 0, spreads: [] };
 
-const lineNow = () => parseFloat(document.body.style.getPropertyValue("--line")) || 32;
-
 function shrinkEquations(where) {
   for (const equation of where.querySelectorAll('math[display="block"]')) {
     equation.style.fontSize = "";
@@ -227,86 +231,43 @@ function shrinkEquations(where) {
     const edge = getComputedStyle(holder);
     const room = holder.clientWidth - parseFloat(edge.paddingLeft) - parseFloat(edge.paddingRight);
     const width = equation.getBoundingClientRect().width;
-    if (width > room) equation.style.fontSize = `${Math.max(0.8, (1.25 * room * 0.98) / width).toFixed(3)}em`;
+    if (width > room) equation.style.fontSize = `${Math.max(0.8, (1.15 * room * 0.98) / width).toFixed(3)}em`;
   }
 }
 
-function fitType() {
-  const main = document.querySelector("main");
-  if (matchMedia("(max-width: 820px)").matches) {
-    document.body.style.setProperty("--line", "30px");
-    return;
-  }
-  const steps = stage.spreads.filter((spread) => !spread.classList.contains("test"));
-  const column = main.clientWidth / 2 - 122;
-  let low = 28;
-  let high = Math.max(low, Math.min(44, Math.floor(column / 11.4)));
-  main.classList.add("measuring");
-  while (low < high) {
-    const line = Math.ceil((low + high) / 2);
-    document.body.style.setProperty("--line", `${line}px`);
-    const fits = steps.every((spread) => [...spread.children].every((half) => half.offsetHeight <= main.clientHeight));
-    if (fits) low = line;
-    else high = line - 1;
-  }
-  document.body.style.setProperty("--line", `${low}px`);
-  main.classList.remove("measuring");
-}
-
-function settleGrid(spread) {
-  const line = lineNow();
+function settle(spread) {
   shrinkEquations(spread);
-  for (const element of spread.querySelectorAll('.words > .katex, .words > p:has(math[display="block"])')) {
-    element.style.paddingBottom = "0px";
-    const height = element.getBoundingClientRect().height;
-    element.style.paddingBottom = `${(Math.ceil(height / line - 0.04) * line - height).toFixed(2)}px`;
-  }
-  const notes = spread.querySelector(".notes");
-  if (notes) {
-    notes.hidden = false;
-    notes.style.maxHeight = "";
-    const lines = Math.floor((notes.clientHeight + 1) / line);
-    notes.hidden = lines < 2 && !notes.value;
-    notes.style.maxHeight = `${Math.max(2, lines) * line}px`;
-  }
   const side = spread.querySelector(".side");
-  const picture = side?.querySelector("svg.figure");
-  if (!picture) return;
-  const outer = side.getBoundingClientRect();
-  const inner = picture.getBoundingClientRect();
-  const scale = Math.min(inner.width / WIDTH, inner.height / picture.viewBox.baseVal.height);
-  if (!scale) return;
-  const square = SQUARE * scale;
-  side.style.setProperty("--sq", `${square}px`);
-  side.style.setProperty("--gx", `${(inner.left - outer.left + (inner.width - WIDTH * scale) / 2) % square}px`);
-  side.style.setProperty("--gy", `${(inner.top - outer.top) % square}px`);
-}
-
-function placeNumber() {
-  const heading = stage.spreads[0]?.querySelector("h2");
-  if (stage.at === 0 && heading) stage.spreads[0].querySelector(".number").style.top = `${heading.offsetTop}px`;
+  for (const picture of side.querySelectorAll("svg.figure")) {
+    const outer = side.getBoundingClientRect();
+    const inner = picture.getBoundingClientRect();
+    const height = picture.viewBox.baseVal.height;
+    const scale = Math.min(inner.width / WIDTH, inner.height / height);
+    if (!scale) continue;
+    picture.style.setProperty("--z", (Math.min(1.08, Math.max(13, Math.min(15, 14 * scale)) / (14 * scale))).toFixed(3));
+    const square = SQUARE * scale;
+    side.style.setProperty("--sq", `${square}px`);
+    side.style.setProperty("--gx", `${(inner.left - outer.left + (inner.width - WIDTH * scale) / 2) % square}px`);
+    side.style.setProperty("--gy", `${(inner.top - outer.top + side.scrollTop + (inner.height - height * scale) / 2) % square}px`);
+  }
 }
 
 function arrange() {
-  fitType();
-  settleGrid(stage.spreads[stage.at]);
-  placeNumber();
+  settle(stage.spreads[stage.at]);
   const bar = document.querySelector(".bar");
   bar.classList.remove("tight");
-  const names = [...bar.querySelectorAll(".tab span")];
-  bar.classList.toggle("tight", names.some((name) => name.scrollWidth > name.clientWidth + 1 && name.offsetParent));
+  bar.classList.toggle("tight", [...bar.querySelectorAll(".tab span")].some((name) => name.offsetParent && name.scrollWidth > name.clientWidth + 1));
 }
 
 function show(index) {
   const next = Math.max(0, Math.min(stage.spreads.length - 1, index));
   const spread = stage.spreads[next];
-  spread.classList.remove("arrive", "back");
+  spread.classList.remove("arrive");
   stage.spreads.forEach((each, position) => { each.hidden = position !== next; });
-  spread.scrollTop = 0;
+  for (const part of spread.querySelectorAll(".open, .words, .side")) part.scrollTop = 0;
   if (next !== stage.at) {
     void spread.offsetWidth;
     spread.classList.add("arrive");
-    spread.classList.toggle("back", next < stage.at);
   }
   stage.at = next;
   spread.dataset.seen = "yes";
@@ -316,7 +277,7 @@ function show(index) {
     const done = stage.spreads[position].dataset.seen && position !== next && !tab.classList.contains("quiz");
     tab.querySelector("b").innerHTML = done ? icon("tick") : tab.classList.contains("quiz") ? "" : position + 1;
   });
-  settleGrid(spread);
+  arrange();
   tell({ type: "step", step: next + 1, title: spread.dataset.tab, quiz: spread.classList.contains("test") });
 }
 
@@ -324,28 +285,28 @@ function build() {
   const parts = [...document.querySelectorAll("body > section")];
   const title = document.querySelector("body > h1");
   const goal = document.querySelector("body > .goal");
-  const bar = make("header", "bar", `<nav class="tabs" aria-label="Steps"></nav><button class="theme" type="button"></button>`);
+  const bar = make("header", "bar", '<nav class="tabs" aria-label="Steps"></nav><button class="theme" type="button"></button>');
   const main = make("main");
   parts.forEach((part, index) => {
     const quiz = part.classList.contains("test");
+    const open = make("div", "open");
     const words = make("div", "words");
     const side = make("div", "side");
-    part.dataset.tab = quiz ? "Test" : part.dataset.tab || part.querySelector("h2").textContent;
+    const turn = make("footer", "turn", '<span class="gap"></span>');
+    const heading = part.querySelector("h2")?.textContent;
+    part.dataset.tab = quiz ? "Test" : part.dataset.tab || heading;
     if (quiz) {
       const questions = [...part.querySelectorAll(".question")];
       const half = Math.ceil(questions.length / 2);
-      words.append(make("h2", "", "Test yourself"), make("p", "", "Everything here comes from the steps you just read."), ...questions.slice(0, half));
+      open.append(make("div", "intro", "<h2>Test yourself</h2><p>Every question comes from the steps you just read.</p>"));
+      words.append(...questions.slice(0, half));
       side.append(...questions.slice(half));
-      prepareTest(questions, side);
+      prepareTest(questions, turn);
     } else {
-      const picture = part.querySelectorAll(":scope > figure, :scope > .example, :scope > table, :scope > pre");
-      side.append(...picture);
+      side.append(...part.querySelectorAll(":scope > figure, :scope > .example, :scope > table, :scope > pre"));
       words.append(...part.childNodes);
       if (index === 0) words.prepend(title, goal);
-      const number = make("div", "number", String(index + 1));
-      number.setAttribute("aria-hidden", "true");
-      words.prepend(number);
-      if (index === 0) number.style.top = "auto";
+      words.append(notesFor(index + 1));
     }
     for (const figure of side.querySelectorAll("figure")) {
       const inputs = figure.querySelectorAll("label, button");
@@ -360,31 +321,26 @@ function build() {
       }
       if (caption) under.append(caption);
     }
-    if (!quiz) words.append(notesFor(index + 1));
-    const left = make("div", "turn");
-    const right = make("div", "turn");
     if (index > 0) {
-      const back = make("button", "quiet-button", `${icon("back")}Back`);
+      const back = make("button", "quiet-button back", `${icon("back")}Back`);
       back.addEventListener("click", () => show(index - 1));
-      left.append(back);
+      turn.prepend(back);
     }
     if (embedded && !quiz) {
       const stuck = make("button", "quiet-button stuck", "I don't get this step");
-      stuck.addEventListener("click", () => tell({ type: "stuck", step: index + 1, title: part.querySelector("h2, .words h2")?.textContent || part.dataset.tab }));
-      left.append(stuck);
+      stuck.addEventListener("click", () => tell({ type: "stuck", step: index + 1, title: heading }));
+      turn.append(stuck);
     }
     if (index < parts.length - 1) {
       const following = parts[index + 1];
-      const name = following.classList.contains("test") ? "Test yourself" : following.dataset.tab || following.querySelector("h2").textContent;
       const next = make("button", "pen-button next", `<span></span>${icon("next")}`);
-      next.querySelector("span").textContent = `Next: ${name}`;
+      next.querySelector("span").textContent = following.classList.contains("test") ? "Take the test" : `Next: ${following.dataset.tab || following.querySelector("h2").textContent}`;
       next.addEventListener("click", () => show(index + 1));
-      right.append(next);
+      turn.append(next);
     }
-    words.append(left);
-    side.append(right);
+    open.append(words, side);
     part.classList.add("spread");
-    part.replaceChildren(words, side);
+    part.replaceChildren(open, turn);
     main.append(part);
     const tab = make("button", quiz ? "tab quiz" : "tab", "<b></b><span></span>");
     tab.type = "button";
@@ -393,11 +349,6 @@ function build() {
     tab.addEventListener("click", () => show(index));
     bar.querySelector(".tabs").append(tab);
   });
-  for (const key of main.querySelectorAll(".key")) {
-    const span = document.createElement("span");
-    span.append(...key.childNodes);
-    key.append(span);
-  }
   document.body.prepend(bar, main);
   stage.spreads = parts;
 }
@@ -406,7 +357,8 @@ function notesFor(step) {
   const notes = document.createElement("textarea");
   notes.className = "notes";
   notes.dataset.step = step;
-  notes.placeholder = "Your notes";
+  notes.rows = 1;
+  notes.placeholder = "Add a note";
   notes.setAttribute("aria-label", `Your notes for step ${step}`);
   notes.maxLength = 4000;
   const key = `notes:${location.pathname}:${step}`;
@@ -418,40 +370,44 @@ function notesFor(step) {
   return notes;
 }
 
-function prepareTest(questions, side) {
+function prepareTest(questions, turn) {
   const answers = [];
   const finish = () => {
     if (answers.filter(Boolean).length < questions.length) return;
     const right = answers.filter((answer) => answer.right).length;
     const missed = answers.filter((answer) => !answer.right);
-    const score = make("div", missed.length ? "score" : "score all-right", `<strong>${right}/${questions.length}</strong><p></p>`);
-    score.querySelector("p").textContent = missed.length
-      ? `Look again at step ${[...new Set(missed.map((answer) => answer.step))].sort().join(" and step ")}, then try the test once more.`
-      : "You got every question right.";
-    const after = make("div", "after");
-    if (embedded) {
-      const talk = make("button", "pen-button", missed.length ? "Go over these with Bob" : "Ask Bob for harder questions");
-      talk.addEventListener("click", () => tell({ type: "result", right, total: questions.length, missed }));
-      after.append(talk);
-    }
-    const retry = make("button", "quiet-button retry", "Try the test again");
+    const score = make("div", "score", `<strong>${right} of ${questions.length} correct</strong><span></span>`);
+    score.setAttribute("role", "status");
+    score.querySelector("span").textContent = missed.length
+      ? `Read step ${[...new Set(missed.map((answer) => answer.step))].sort().join(" and step ")} again, then retry.`
+      : "You understood every step.";
+    const buttons = [];
+    const retry = make("button", "quiet-button retry", "Retry the test");
     retry.addEventListener("click", () => {
       answers.length = 0;
       score.remove();
-      after.remove();
+      for (const button of buttons) button.remove();
+      turn.classList.remove("scored");
       for (const question of questions) {
         question.classList.remove("missed");
         question.querySelector(".why").hidden = true;
         question.querySelector(".again").hidden = true;
-        for (const choice of question.querySelectorAll(".choice")) { choice.disabled = false; choice.classList.remove("right", "wrong"); }
+        for (const choice of question.querySelectorAll(".choice")) { choice.disabled = false; choice.classList.remove("right", "wrong"); choice.querySelector(".icon")?.remove(); }
       }
       show(stage.at);
     });
-    after.append(retry);
-    side.querySelector(".turn").before(score, after);
-    score.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    buttons.push(retry);
+    if (embedded) {
+      const talk = make("button", "pen-button talk", missed.length ? "Go over these with Bob" : "Ask Bob for harder questions");
+      talk.addEventListener("click", () => tell({ type: "result", right, total: questions.length, missed }));
+      buttons.push(talk);
+    }
+    turn.classList.add("scored");
+    turn.prepend(score);
+    turn.append(...buttons);
   };
   questions.forEach((question, position) => {
+    question.querySelector("p").dataset.number = position + 1;
     const why = question.querySelector(".why");
     const step = Number(question.dataset.step);
     const again = make("button", "quiet-button again", `Read step ${step} again`);
@@ -464,18 +420,23 @@ function prepareTest(questions, side) {
     choices.forEach((choice, index) => {
       choice.classList.add("choice");
       choice.type = "button";
-      choice.dataset.letter = "abcdef"[index];
-      choice.insertAdjacentHTML("beforeend", '<svg class="ring" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none"/></svg>');
+      choice.dataset.letter = "ABCDEF"[index];
       choice.addEventListener("click", () => {
         const answer = Number(question.dataset.answer);
         const correct = index === answer;
-        if (!correct) choice.classList.add("wrong");
+        const picked = choice.textContent.trim();
+        const best = choices[answer].textContent.trim();
+        if (!correct) {
+          choice.classList.add("wrong");
+          choice.insertAdjacentHTML("beforeend", icon("cross"));
+        }
         choices[answer].classList.add("right");
+        choices[answer].insertAdjacentHTML("beforeend", icon("tick"));
         question.classList.toggle("missed", !correct);
         for (const each of choices) each.disabled = true;
         why.hidden = false;
         again.hidden = correct;
-        answers[position] = { right: correct, step, question: question.querySelector("p").textContent, picked: choice.textContent.trim(), correct: choices[answer].textContent.trim() };
+        answers[position] = { right: correct, step, question: question.querySelector("p").textContent, picked, correct: best };
         finish();
       });
     });
@@ -548,6 +509,13 @@ addEventListener("DOMContentLoaded", () => {
 });
 
 function checkLabels(where) {
+  for (const arrow of where.querySelectorAll("path[data-tip]")) {
+    const [x, y] = arrow.dataset.tip.split(" ").map(Number);
+    for (const label of arrow.ownerSVGElement.querySelectorAll("text")) {
+      const box = label.getBBox();
+      if (x > box.x - 2 && x < box.x + box.width + 2 && y > box.y + 1 && y < box.y + box.height - 1) problems.push(`An arrow runs into the label "${label.textContent}". End it at least 12 away from the words`);
+    }
+  }
   for (const label of where.querySelectorAll("svg.figure text")) {
     const size = label.getBBox();
     const view = label.ownerSVGElement.viewBox.baseVal;
@@ -557,7 +525,6 @@ function checkLabels(where) {
 }
 
 function check() {
-  arrange();
   stage.spreads.forEach((spread, index) => {
     show(index);
     const name = spread.classList.contains("test") ? "The test" : `Step ${index + 1}`;
@@ -572,7 +539,12 @@ function check() {
     for (const button of spread.querySelectorAll(".controls button, .controls input[type=checkbox]")) { button.click(); checkLabels(spread); button.click(); }
     checkLabels(spread);
     if (spread.scrollWidth > spread.clientWidth + 1) problems.push(`${name} is wider than the screen`);
-    if (!spread.classList.contains("test") && spread.scrollHeight > spread.clientHeight * 1.15) problems.push(`${name} is too long for one spread. Shorten it or move part of it into its own step`);
+    if (!spread.classList.contains("test")) {
+      for (const [selector, place] of [[".words", "text"], [".side", "right side"]]) {
+        const part = spread.querySelector(selector);
+        if (part.scrollHeight > part.clientHeight * 1.4) problems.push(`${name}: the ${place} is too long for one screen. Shorten it or move part of it into its own step`);
+      }
+    }
     for (const equation of spread.querySelectorAll("math")) {
       const holder = equation.closest(".words, .example, .side");
       if (equation.getBoundingClientRect().right > holder.getBoundingClientRect().right + 1) problems.push(`${name} has an equation that is too wide for the page. Use shorter names or split it`);

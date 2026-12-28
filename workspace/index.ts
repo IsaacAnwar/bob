@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { getAgentDir, type ExtensionAPI, type ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { Text } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
@@ -16,7 +17,7 @@ const shared = globalThis as unknown as Record<symbol, Workspace | undefined>;
 const workspace = () => (shared[SHARED] ??= createWorkspace(join(getAgentDir(), "bob-workspace.json")));
 
 const JOBS: Record<string, string> = {
-  make_page: "Writing in your notebook",
+  make_page: "Writing your lesson",
   read: "Reading",
   bash: "Working on it",
   web_search: "Searching the web",
@@ -103,7 +104,7 @@ export default function (pi: ExtensionAPI) {
       message: {
         customType: "bob-view",
         display: false,
-        content: `The learner sent this from the notebook website. They have the page "${view.page}" open at step ${view.step}${view.title ? `, "${view.title}"` : ""}. Answer about that step unless they ask about something else. Chat is a narrow column, so keep the answer short.`,
+        content: `The learner sent this from the lesson website. They have the page "${view.page}" open at step ${view.step}${view.title ? `, "${view.title}"` : ""}. Answer about that step unless they ask about something else. Chat is a narrow column, so keep the answer short.`,
       },
     };
   });
@@ -164,10 +165,10 @@ export default function (pi: ExtensionAPI) {
   });
 
   pi.registerCommand("study", {
-    description: "Open your notebook website with this chat beside it",
+    description: "Open your lessons in the browser with this chat beside them",
     handler: async (_args, ctx) => {
       const place = await open(ctx);
-      ctx.ui.notify(`Your notebook is open at ${place.link().split("?")[0]}`, "info");
+      ctx.ui.notify(`Your lessons are open at ${place.link().split("?")[0]}`, "info");
     },
   });
 
@@ -213,14 +214,16 @@ export default function (pi: ExtensionAPI) {
       if (result.problems.length) {
         throw new Error(`The page is not ready. The learner cannot see it yet. Fix these with edits:\n${result.problems.map((problem: string) => `- ${problem}`).join("\n")}`);
       }
+      let link = pathToFileURL(result.output!).href;
       if (ctx.mode === "tui") {
         const place = await open(ctx, params.slug);
         place.page(params.slug);
+        link = place.address(params.slug);
       } else if (ctx.mode === "print") {
         openInBrowser(result.output!);
       }
       return {
-        content: [{ type: "text", text: `"${result.title}" is open in the notebook.\n\nThe learner can see it now at ${result.output}. Reply with one or two sentences that say where to start. Do not repeat the lesson in chat.` }],
+        content: [{ type: "text", text: `"${result.title}" is ready at ${link}\n\nThe learner can see it now. Reply with one or two sentences that say where to start, then end with the link on its own line, written out in full: ${link}\nDo not repeat the lesson in chat.` }],
         details: undefined,
       };
     },

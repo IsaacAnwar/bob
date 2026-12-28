@@ -117,14 +117,14 @@ function showDraft(draft) {
   const starting = !app.draft;
   app.draft = draft;
   if (!draft) {
-    if (app.page) { page.hidden = false; blank.hidden = true; }
+    if (app.page) { page.hidden = false; blank.hidden = true; refresh(); }
     else showWelcome();
     return;
   }
   page.hidden = true;
   blank.hidden = false;
-  if (starting || !blank.querySelector(".plan")) blank.innerHTML = '<div class="left"><h1></h1><p>Bob is writing this page. It opens here when it is ready.</p><ol class="plan"></ol></div><div class="right"><svg class="doodle" viewBox="0 0 480 300" aria-hidden="true"><path class="axis" d="M40 12V270H456"/><path class="curve" pathLength="1" d="M44 60C90 230 150 262 214 214S300 60 356 96S430 214 448 226"/></svg></div>';
-  blank.querySelector("h1").textContent = draft.title || "New page";
+  if (starting || !blank.querySelector(".plan")) blank.innerHTML = '<div class="inside writing"><h1></h1><p>Bob is writing this lesson. It opens here when it is ready.</p><div class="progress"></div><ol class="plan"></ol></div>';
+  blank.querySelector("h1").textContent = draft.title || "New lesson";
   const plan = blank.querySelector(".plan");
   draft.steps.forEach((step, index) => {
     let item = plan.children[index];
@@ -139,18 +139,18 @@ function showDraft(draft) {
   while (plan.children.length > draft.steps.length) plan.lastChild.remove();
   refresh();
 }
-const STARTERS = ["Teach me how vaccines work", "Teach me what inflation is", "Teach me how a neural network learns"];
+const STARTERS = ["How vaccines work", "What inflation is", "How a neural network learns"];
 function showWelcome() {
   page.hidden = true;
   blank.hidden = false;
-  blank.innerHTML = '<div class="left"><h1>What are we learning today?</h1><p>Name a topic in the chat, even one you know nothing about. Bob starts from the beginning, explains it one step at a time, and gives you a short test at the end.</p><h2>Or start with one of these</h2><ul class="starters"></ul></div><div class="right"><h2>Your pages</h2></div>';
-  for (const words of STARTERS) {
+  blank.innerHTML = '<div class="inside"><div class="left"><h1>What do you want to learn?</h1><p>Name any topic in the chat, even one you know nothing about. Bob starts from the beginning, explains one step at a time, and ends with a short test.</p><h2>Topics to try</h2><ul class="rows starters"></ul></div><div class="right"><h2>Your pages</h2></div></div>';
+  for (const topic of STARTERS) {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "line-button";
-    button.textContent = words;
+    button.innerHTML = '<span></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+    button.firstChild.textContent = topic;
     button.disabled = !app.live;
-    button.addEventListener("click", () => say(words));
+    button.addEventListener("click", () => say(`Teach me ${topic[0].toLowerCase()}${topic.slice(1)}`));
     const item = document.createElement("li");
     item.append(button);
     blank.querySelector(".starters").append(item);
@@ -158,7 +158,7 @@ function showWelcome() {
   const right = blank.querySelector(".right");
   if (app.pages.length) {
     const list = document.createElement("ul");
-    list.className = "index";
+    list.className = "rows";
     for (const each of app.pages.slice(0, 12)) {
       const item = pageButton(each);
       const day = document.createElement("time");
@@ -167,7 +167,7 @@ function showWelcome() {
       list.append(item);
     }
     right.append(list);
-  } else right.insertAdjacentHTML("beforeend", '<p class="index">Finished lessons are kept here, so you can read them again.</p>');
+  } else right.insertAdjacentHTML("beforeend", "<p>Finished lessons are kept here, so you can read them again.</p>");
   refresh();
 }
 
@@ -211,19 +211,25 @@ words.addEventListener("keydown", (event) => {
   }
 });
 $("quote").querySelector("button").addEventListener("click", () => { setQuote(""); words.focus(); });
-for (const button of $("prompts").children) button.addEventListener("click", () => say(button.textContent));
+for (const button of $("prompts").children) button.addEventListener("click", () => say(button.dataset.text));
 $("shelf").addEventListener("toggle", (event) => $("shelf-button").setAttribute("aria-expanded", String(event.newState === "open")));
 
-function fold(folded) {
+function fold(folded, focus = true) {
   document.body.classList.toggle("folded", folded);
-  $("unfold").hidden = !folded;
-  if (!folded) words.focus();
+  if (!folded) document.body.classList.remove("unread");
+  $("to-chat").toggleAttribute("aria-current", !folded);
+  $("to-page").toggleAttribute("aria-current", folded);
+  if (!narrow.matches) store.set("folded", folded ? "yes" : "");
+  if (!focus) return;
+  if (!folded) { words.focus(); toEnd(); refresh(); }
+  else if (!narrow.matches) $("unfold").focus();
 }
 $("fold").addEventListener("click", () => fold(true));
-$("unfold").addEventListener("click", () => fold(false));
+$("to-page").addEventListener("click", () => fold(true));
+for (const id of ["unfold", "to-chat"]) $(id).addEventListener("click", () => fold(false));
 
 function setWidth(width) {
-  const size = Math.round(Math.max(300, Math.min(innerWidth * 0.5, 620, width)));
+  const size = Math.round(Math.max(300, Math.min(innerWidth * 0.45, 600, width)));
   document.body.style.setProperty("--chat", `${size}px`);
   store.set("chat", size);
 }
@@ -292,7 +298,18 @@ on("hello", (state) => {
   else if (wanted && app.pages.some(({ slug }) => slug === wanted)) openPage(wanted);
   else showWelcome();
 });
-on("message", put);
+on("message", (entry) => {
+  put(entry);
+  if (entry.role === "bob" && document.body.classList.contains("folded")) document.body.classList.add("unread");
+});
+talk.addEventListener("click", (event) => {
+  const link = event.target.closest("a");
+  const slug = link && link.origin === location.origin && new URL(link.href).searchParams.get("page");
+  if (!slug || !app.pages.some((each) => each.slug === slug)) return;
+  event.preventDefault();
+  openPage(slug);
+  if (narrow.matches) fold(true);
+});
 on("drop", ({ id }) => talk.querySelector(`[data-id="${CSS.escape(id)}"]`)?.remove());
 on("status", setStatus);
 on("draft", showDraft);
@@ -303,5 +320,5 @@ on("page", ({ slug, pages }) => {
 });
 on("closed", setClosed);
 events.addEventListener("error", setClosed);
-if (narrow.matches) fold(false);
+fold(!narrow.matches && Boolean(store.get("folded")), false);
 refresh();

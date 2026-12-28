@@ -63,11 +63,11 @@ export function reviewSource(html, kind = "lesson") {
     const tab = attribute(attributes, "data-tab");
     if (!tab || tab.length > 20) problems.push(`${name}: give the section a data-tab name of 20 letters or fewer.`);
     if (!/<h2\b/i.test(content)) problems.push(`${name}: add an <h2> heading.`);
-    if (!/<figure\b|class="example"|<table\b/i.test(content)) problems.push(`${name}: the right page is empty. Add a <figure>, a <div class="example">, or a <table>.`);
+    if (!/<figure\b|class="example"|<table\b/i.test(content)) problems.push(`${name}: the right side is empty. Add a <figure>, a <div class="example">, or a <table>.`);
     if ((content.match(/<figure\b/gi) ?? []).length > 1) problems.push(`${name}: use one <figure>. Move the other to its own step.`);
     const left = countWords(content.replace(/<(figure|table|pre)\b[\s\S]*?<\/\1>|<div class="example">[\s\S]*?<\/div>/gi, ""));
-    if (left < (lesson ? 45 : 20)) problems.push(`${name}: the left page has only ${left} words. Explain the idea to someone who has never seen it.`);
-    if (left > 170) problems.push(`${name}: the left page has ${left} words. Keep it under 170 or split the step.`);
+    if (left < (lesson ? 45 : 20)) problems.push(`${name}: the left side has only ${left} words. Explain the idea to someone who has never seen it.`);
+    if (left > 170) problems.push(`${name}: the left side has ${left} words. Keep it under 170 or split the step.`);
     const key = countWords(content.match(/<p class="key">([\s\S]*?)<\/p>/)?.[1] ?? "");
     if (key > 24) problems.push(`${name}: the key line has ${key} words. Say the point in 24 or fewer.`);
     if (/data-answer=/.test(content)) problems.push(`${name}: move the question into the test at the end. Steps only teach.`);
@@ -127,7 +127,6 @@ function assemble(html, problems) {
     .join("");
   const faces = [
     font("Instrument Sans", "400 700", "instrument_sans-400_700-latin.woff2"),
-    font("Newsreader", "400 700", "newsreader-400_700-latin.woff2"),
     ...(/<(?:code|pre)\b/i.test(html) ? [font("JetBrains Mono", "400 600", "jetbrains_mono-400_600-latin.woff2")] : []),
   ].join("\n");
   const asset = (name) => readFileSync(join(assets, name), "utf8");
