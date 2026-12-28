@@ -1,15 +1,17 @@
-import { basename } from "node:path";
-import { AssistantMessageComponent, ToolExecutionComponent, type Theme } from "@earendil-works/pi-coding-agent";
+import { basename, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { AssistantMessageComponent, ToolExecutionComponent, UserMessageComponent, type Theme } from "@earendil-works/pi-coding-agent";
 import { Container, truncateToWidth, type Component } from "@earendil-works/pi-tui";
 
 const INDENT = "  ";
 const BAR_WIDTH = 12;
 const BAR_LIT = 4;
 const BAR_STEP_MS = 90;
+const OWN_GUIDES = fileURLToPath(new URL("../skills", import.meta.url)) + sep;
 const ORIGINAL = Symbol.for("bob.activity.original");
 
 type Args = Record<string, unknown>;
-type Step = { doing: string; done: string; detail?: string; silent?: boolean };
+type Step = { doing: string; done: string; failed?: string; detail?: string; silent?: boolean; retried?: boolean };
 type ToolRow = Component & {
   toolName: string;
   args: Args | undefined;
@@ -52,7 +54,7 @@ function describe(tool: string, args: Args): Step {
     case "web_enable":
       return { doing: "Getting ready to search", done: "Got ready to search", silent: true };
     case "read":
-      return { doing: "Reading", done: "Read", detail: file, silent: file === "SKILL.md" };
+      return { doing: "Reading", done: "Read", detail: file, silent: file === "SKILL.md" || path.startsWith(OWN_GUIDES) };
     case "write":
       return { doing: "Writing", done: "Wrote", detail: file };
     case "edit":
@@ -65,7 +67,9 @@ function describe(tool: string, args: Args): Step {
     case "powershell":
       return words(args.command).includes("scripts/build.mjs")
         ? { doing: "Building your page", done: "Built your page" }
-        : { doing: "Running a command", done: "Ran a command", detail: words(args.command) };
+        : { doing: "Running a command", done: "Ran a command" };
+    case "make_page":
+      return { doing: "Making your page", done: "Made your page", failed: "Your page isn't ready yet", retried: true };
     case "memory_read":
     case "memory_search":
       return { doing: "Checking my notes", done: "Checked my notes" };
@@ -92,8 +96,20 @@ function isFinished(row: ToolRow) {
   return !row.isPartial && !row.result?.isError;
 }
 
-function isSilent(row: ToolRow) {
-  return isCompact(row) && !row.result?.isError && describe(row.toolName, row.args ?? {}).silent === true;
+function wasRetried(row: ToolRow) {
+  const place = places.get(row);
+  const later = place ? place.parent.children.slice(place.parent.children.indexOf(row) + 1) : [];
+  for (const sibling of later) {
+    if (sibling instanceof UserMessageComponent) return false;
+    if (isRow(sibling) && sibling.toolName === row.toolName) return true;
+  }
+  return false;
+}
+
+function isHidden(row: ToolRow) {
+  if (!isCompact(row)) return false;
+  const step = describe(row.toolName, row.args ?? {});
+  return row.result?.isError ? step.retried === true && wasRetried(row) : step.silent === true;
 }
 
 function isEmptyMessage(component: unknown) {
@@ -109,7 +125,7 @@ function neighbor(row: ToolRow, direction: -1 | 1): Component | undefined {
   if (place.index < 0) return undefined;
   for (let index = place.index + direction; index >= 0 && index < siblings.length; index += direction) {
     const sibling = siblings[index];
-    if (!isEmptyMessage(sibling) && !(isRow(sibling) && isSilent(sibling))) return sibling;
+    if (!isEmptyMessage(sibling) && !(isRow(sibling) && isHidden(sibling))) return sibling;
   }
   return undefined;
 }
@@ -126,11 +142,12 @@ function loadingBar(theme: Theme) {
 }
 
 function problem(row: ToolRow) {
-  return words(row.result?.content?.find((part) => part.type === "text")?.text?.split("\n").find((line) => line.trim()));
+  const lines = row.result?.content?.find((part) => part.type === "text")?.text?.split("\n").filter((line) => line.trim()) ?? [];
+  return words(lines.find((line) => line.startsWith("- "))?.slice(2) ?? lines[0]);
 }
 
 function renderCompact(row: ToolRow, theme: Theme, width: number) {
-  if (isSilent(row) || repeats(row, neighbor(row, 1))) return [];
+  if (isHidden(row) || repeats(row, neighbor(row, 1))) return [];
 
   let count = 1;
   let previous = neighbor(row, -1);
@@ -139,11 +156,11 @@ function renderCompact(row: ToolRow, theme: Theme, width: number) {
     previous = neighbor(previous, -1);
   }
 
-  const { doing, done, detail = "" } = describe(row.toolName, row.args ?? {});
+  const { doing, done, failed = `${doing} didn't work`, detail = "" } = describe(row.toolName, row.args ?? {});
   const parts = row.isPartial
     ? [theme.fg("accent", "›"), theme.fg("text", doing), loadingBar(theme), theme.fg("dim", detail)]
     : row.result?.isError
-      ? [theme.fg("warning", "!"), theme.fg("muted", `${doing} didn't work`), theme.fg("dim", problem(row))]
+      ? [theme.fg("warning", "!"), theme.fg("muted", failed), theme.fg("dim", problem(row))]
       : [theme.fg("success", "✓"), theme.fg("muted", count > 1 ? `${done} ×${count}` : done), theme.fg("dim", count > 1 ? "" : detail)];
   const [mark, ...rest] = parts;
   const line = truncateToWidth(`${INDENT}${mark} ${rest.join("  ")}`.trimEnd(), Math.max(1, width - INDENT.length), "…");
