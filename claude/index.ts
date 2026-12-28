@@ -18,10 +18,11 @@ import { builtinProviders } from "@earendil-works/pi-ai/providers/all";
 import { ClaudeSession, type Setup } from "./session.ts";
 
 const ID = "claude-code";
+const LOGIN = Symbol.for("bob.claude.login");
 const MODELS = [["sonnet", "Claude Sonnet"], ["opus", "Claude Opus"], ["haiku", "Claude Haiku"]] as const;
 const PLAN_TOKEN = "sk-ant-oat";
 const INSTALL = "Claude Code isn't installed. Get it from https://claude.com/claude-code, then type /login and pick Claude.";
-const SIGN_IN = "Claude Code isn't signed in. Open another terminal, run `claude auth login`, then type /claude again.";
+const SIGN_IN = "Claude Code isn't signed in. Open another terminal, run `claude auth login`, then type /login and pick Claude again.";
 const WAITING = "Claude Code is opening your browser. Finish signing in there and come back. If nothing opens, press esc and run `claude auth login` in another terminal.";
 
 function findClaude() {
@@ -54,7 +55,6 @@ const runSignIn = (command: string, signal: AbortSignal) => new Promise<void>((r
 });
 
 async function signInWithClaudeCode(command: string, ctx: ExtensionContext, closing: AbortSignal) {
-  if (ctx.mode !== "tui") return "failed";
   const finished = await ctx.ui.custom<boolean>((tui, theme, _keys, done) => {
     const loader = new BorderedLoader(tui, theme, WAITING);
     loader.onAbort = () => done(false);
@@ -190,30 +190,30 @@ export default function (pi: ExtensionAPI) {
   const anthropic = builtinProviders().find((provider) => provider.id === "anthropic");
   if (anthropic?.auth.apiKey) pi.registerProvider({ ...anthropic, auth: { apiKey: withoutPlanLogin(anthropic.auth.apiKey) } });
 
-  pi.registerCommand("claude", {
-    description: "Use your Claude plan through your own Claude Code",
-    handler: async (_args, ctx) => {
-      const command = findClaude();
-      if (!command) {
-        ctx.ui.notify(INSTALL, "warning");
-        return;
-      }
-      if (!(await signedIn(command))) {
-        const result = await signInWithClaudeCode(command, ctx, closing.signal);
-        if (result === "failed") ctx.ui.notify(SIGN_IN, "warning");
-        if (result !== "done") return;
-      }
-      await ctx.modelRegistry.refresh({ providers: [ID], allowNetwork: false });
-      if (ctx.model?.provider === ID) {
-        ctx.ui.notify(`Already using ${ctx.model.name}. Type /model to pick another one.`, "info");
-        return;
-      }
-      const model = ctx.modelRegistry.find(ID, MODELS[0][0]);
-      if (model && (await pi.setModel(model))) ctx.ui.notify(`Now using ${model.name} through your Claude Code. Type /model to pick another one.`, "info");
-    },
-  });
+  async function login(ctx: ExtensionContext) {
+    const command = findClaude();
+    if (!command) {
+      ctx.ui.notify(INSTALL, "warning");
+      return;
+    }
+    if (!(await signedIn(command))) {
+      const result = await signInWithClaudeCode(command, ctx, closing.signal);
+      if (result === "failed") ctx.ui.notify(SIGN_IN, "warning");
+      if (result !== "done") return;
+    }
+    await ctx.modelRegistry.refresh({ providers: [ID], allowNetwork: false });
+    if (ctx.model?.provider === ID) {
+      ctx.ui.notify(`Already using ${ctx.model.name}. Type /model to pick another one.`, "info");
+      return;
+    }
+    const model = ctx.modelRegistry.find(ID, MODELS[0][0]);
+    if (model && (await pi.setModel(model))) ctx.ui.notify(`Now using ${model.name} through your Claude Code. Type /model to pick another one.`, "info");
+  }
 
-  pi.on("session_start", (_event, ctx) => { current = ctx; });
+  pi.on("session_start", (_event, ctx) => {
+    current = ctx;
+    (globalThis as Record<symbol, unknown>)[LOGIN] = () => login(ctx);
+  });
   pi.on("session_shutdown", () => {
     current = undefined;
     closing.abort();

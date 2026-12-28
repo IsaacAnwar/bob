@@ -39,8 +39,12 @@ interactive.getLoginProviderOptions = function (authType) {
   }, ...others];
 };
 interactive.startProviderLogin = async function (option, onBack) {
-  if (option.id === CLAUDE) await this.session.prompt("/claude");
-  else await startProviderLogin.call(this, option, onBack);
+  if (option.id !== CLAUDE) return startProviderLogin.call(this, option, onBack);
+  try {
+    await globalThis[Symbol.for("bob.claude.login")]();
+  } catch (error) {
+    this.showError(error instanceof Error ? error.message : String(error));
+  }
 };
 
 await load("cli.js");
