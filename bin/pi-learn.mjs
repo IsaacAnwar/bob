@@ -7,6 +7,8 @@ const packages = join(root, "runtime", "node_modules");
 const pi = join(packages, "@earendil-works", "pi-coding-agent", "dist", "bundle", "cli.js");
 const tformula = join(packages, "tformula", "dist", "cli.js");
 const skill = join(root, "skills", "learn", "SKILL.md");
+const lesson = join(root, "skills", "lesson", "SKILL.md");
+const notebook = join(root, "skills", "notebook", "SKILL.md");
 const args = process.argv.slice(2);
 
 if (!existsSync(pi)) {
@@ -26,7 +28,7 @@ if (!adminCommands.has(args[0])) {
   const flags = separator < 0 ? args : args.slice(0, separator);
   const interactive = process.stdin.isTTY && process.stdout.isTTY &&
     !flags.some((arg) => nonInteractiveFlags.has(arg) || arg.startsWith("--mode="));
-  launchArgs = ["--skill", skill, "--append-system-prompt", skill, ...args];
+  launchArgs = ["--skill", skill, "--skill", lesson, "--skill", notebook, "--append-system-prompt", skill, ...args];
 
   if (interactive) {
     launchArgs.unshift("--extension", join(root, "integrations", "learning-header.ts"));
