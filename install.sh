@@ -26,4 +26,12 @@ mkdir -p "$bin_dir"
 if [ ! -L "$launcher" ]; then
   ln -s "$root/bin/pi-learn" "$launcher"
 fi
-printf 'Start Pi with %s\n' "$launcher"
+bob="$bin_dir/bob"
+if [ ! -e "$bob" ] && [ ! -L "$bob" ]; then
+  ln -s "$root/bin/pi-learn" "$bob"
+fi
+if [ "$(readlink "$bob" || true)" = "$root/bin/pi-learn" ]; then
+  printf 'Start Pi with %s\n' "$bob"
+else
+  printf 'Kept the existing %s. Start Pi with %s\n' "$bob" "$launcher"
+fi

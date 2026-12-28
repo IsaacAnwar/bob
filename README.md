@@ -1,6 +1,6 @@
-# Pi Learn
+# Bob
 
-A tutoring setup for the Pi terminal agent. Ask for a worked example, check your reasoning, or get one hint at a time. Read typeset LaTeX right in Herdr or a compatible terminal.
+Bob is Pi Learn, a tutoring setup for the Pi terminal agent. Ask for a worked example, check your reasoning, or get one hint at a time. Read typeset LaTeX right in Herdr or a compatible terminal.
 
 [Install](#install) · [Try a prompt](#try-a-prompt) · [Use in Herdr](#use-in-herdr)
 
@@ -10,18 +10,18 @@ A tutoring setup for the Pi terminal agent. Ask for a worked example, check your
 
 ## Install
 
-You'll need Node.js 22.19 or newer with npm. [Download the ZIP](https://github.com/IsaacAnwar/pi-learning-config/archive/refs/heads/main.zip), extract it, and open a terminal in the extracted folder. If you use Git, you can clone it instead.
+You'll need Node.js 22.19 or newer with npm. [Download the ZIP](https://github.com/IsaacAnwar/bob/archive/refs/heads/main.zip), extract it, and open a terminal in the extracted folder. If you use Git, you can clone it instead.
 
 ```sh
-git clone https://github.com/IsaacAnwar/pi-learning-config.git
-cd pi-learning-config
+git clone https://github.com/IsaacAnwar/bob.git
+cd bob
 ```
 
 ### macOS, Linux, or WSL
 
 ```sh
 sh ./install.sh
-~/.local/bin/pi-learn
+~/.local/bin/bob
 ```
 
 Keep the extracted folder so the per-user launcher can find it. To run from the checkout, use `npm run setup` once and `npm start` to launch.
@@ -50,11 +50,11 @@ Setup uses Pi's usual settings, sessions, and authentication directory, or the d
 
 Open the checkout in Claude Code and run `/setup-pi-learn`. Other coding agents can follow [AGENTS.md](AGENTS.md). To have an agent download and set it up for you, give it this prompt.
 
-> Set up Pi Learn from https://github.com/IsaacAnwar/pi-learning-config. Follow the repository's AGENTS.md and verify that it starts in a standalone terminal.
+> Set up Pi Learn from https://github.com/IsaacAnwar/bob. Follow the repository's AGENTS.md and verify that it starts in a standalone terminal.
 
 ## Try a prompt
 
-`pi-learn` loads the [learning skill](skills/learn/SKILL.md) at startup. It guides Pi to answer first, explain the mechanism, and add a worked example or a check for understanding when useful.
+`bob` loads the [learning skill](skills/learn/SKILL.md) at startup. It guides Pi to answer first, explain the mechanism, and add a worked example or a check for understanding when useful.
 
 **Work through a formula**
 
@@ -69,6 +69,16 @@ Open the checkout in Claude Code and run `/setup-pi-learn`. Other coding agents 
 **Check your reasoning**
 
 > My classifier has 95% accuracy on a dataset with 95% negatives. Compare it with a classifier that always predicts negative. Show both class recalls and explain what I can conclude.
+
+## Make a teaching page
+
+Ask for a page in plain words.
+
+> Make me an interactive page about overfitting.
+
+The [lesson skill](skills/lesson/SKILL.md) builds one screen with a question to guess, a picture with a slider, and one line to remember. The [notebook skill](skills/notebook/SKILL.md) gives every page the same ruled paper, handwriting, colors, and light and dark button. Pages are single files that work offline. They're saved in `~/Lessons`, or the folder set with `PI_LEARN_LESSONS`. If Chrome is installed, Bob tests each page before opening it.
+
+The bundled fonts are Caveat, Newsreader, and JetBrains Mono, under the [SIL Open Font License](skills/notebook/assets/fonts/OFL.txt).
 
 ## Use in Herdr
 
@@ -93,7 +103,7 @@ TFormula renders equation images on macOS and Linux in terminals with compatible
 ## Customize
 
 - Edit [the learning skill](skills/learn/SKILL.md) and start a new session to pick up changes.
-- On an existing Pi installation, you can install just the skill with `pi install git:github.com/IsaacAnwar/pi-learning-config` and invoke it with `/skill:learn`.
+- On an existing Pi installation, you can install just the skill with `pi install git:github.com/IsaacAnwar/bob` and invoke it with `/skill:learn`.
 - The original header and the `/clear`, `/exit`, and `/session-usage` extensions are in [the optional Herdr package](config/extras). Install it with `~/.local/bin/pi-learn install "$PWD/config/extras"` from this checkout if those commands aren't already installed. The [Open TUI preferences](config/open-tui.json) are for the optional `pi-open-tui` package.
 - For the original add-ons, add the package sources from [the Herdr settings example](config/settings.herdr.json) to your Pi settings. Pi installs the configured packages on the next launch.
 - In a Git checkout, run `git pull --ff-only` and repeat the setup command to update. For a newer ZIP extracted to a new folder, run the npm setup and start commands from that folder.
