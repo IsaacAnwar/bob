@@ -44,4 +44,8 @@ marked.use({
 });
 
 export const renderMarkdown = (text) => marked.parse(text);
-export const renderPlain = (text) => escape(text).replace(/\n/g, "<br>");
+export function renderPlain(text) {
+  const [, quote, rest] = text.match(/^((?:> .*(?:\n|$))+)\n*([\s\S]*)$/) ?? [null, "", text];
+  const lines = (part) => escape(part.trim()).replace(/\n/g, "<br>");
+  return `${quote ? `<blockquote>${lines(quote.replace(/^> /gm, ""))}</blockquote>` : ""}${lines(rest)}`;
+}

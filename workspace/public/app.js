@@ -10,7 +10,7 @@ const store = {
   set: (key, value) => localStorage.setItem(`bob-${key}`, value),
 };
 const narrow = matchMedia("(max-width: 820px)");
-const app = { page: null, step: 1, title: "", quiz: false, busy: false, live: true, pages: [], quote: "", draft: null };
+const app = { page: null, steps: [], step: 1, title: "", quiz: false, busy: false, live: true, pages: [], quote: "", draft: null };
 
 function setTheme(theme) {
   root.dataset.theme = theme;
@@ -33,6 +33,51 @@ function stuckToEnd() {
 function toEnd() {
   talk.scrollTop = talk.scrollHeight;
 }
+function lessonIn(link) {
+  try {
+    const address = new URL(link.href);
+    const slug = ["127.0.0.1", "localhost"].includes(address.hostname) && address.searchParams.get("page");
+    return app.pages.find((each) => each.slug === slug);
+  } catch {
+    return undefined;
+  }
+}
+function dressLinks(where) {
+  for (const link of where.querySelectorAll("a:not(.open-lesson)")) {
+    const lesson = lessonIn(link);
+    if (!lesson) continue;
+    link.className = "open-lesson";
+    link.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500h8.500L19 8v12.500H6zM14 3.500V8.500h5M9 13h7M9 16.500h7"/></svg><span><b></b><small>Open the lesson</small></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+    link.querySelector("b").textContent = lesson.title;
+    link.title = link.href;
+  }
+}
+function showLesson() {
+  const card = $("lesson");
+  const writing = Boolean(app.draft);
+  card.hidden = !writing && !app.page;
+  card.classList.toggle("writing-now", writing);
+  if (card.hidden) return;
+  const track = card.querySelector(".track");
+  card.querySelector("h2").textContent = writing ? app.draft.title || "New lesson" : app.pages.find((each) => each.slug === app.page)?.title ?? "Lesson";
+  const count = app.steps.filter((each) => each.name !== "Test").length;
+  card.querySelector("p").textContent = writing
+    ? app.draft.steps.length ? `Writing part ${app.draft.steps.length}` : "Planning the steps"
+    : app.quiz ? "Test" : count ? `Step ${app.step} of ${count}: ${app.title}` : "Open now";
+  track.replaceChildren(...(writing ? [] : app.steps).map((each, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.title = each.name;
+    button.setAttribute("aria-label", `Go to ${each.name}`);
+    button.classList.toggle("seen", Boolean(each.seen));
+    if (index + 1 === app.step) button.setAttribute("aria-current", "step");
+    button.addEventListener("click", () => {
+      page.contentWindow.postMessage({ bob: true, step: index + 1 }, "*");
+      if (narrow.matches) fold(true);
+    });
+    return button;
+  }));
+}
 function put({ id, role, html }) {
   const follow = stuckToEnd() || role === "you";
   let entry = talk.querySelector(`[data-id="${CSS.escape(id)}"]`);
@@ -43,11 +88,15 @@ function put({ id, role, html }) {
     talk.append(entry);
   }
   entry.innerHTML = html;
+  dressLinks(entry);
   if (follow) toEnd();
 }
 
 function refresh() {
   $("theme").hidden = blank.hidden;
+  document.body.classList.toggle("busy", app.busy);
+  $("mood").textContent = !app.live ? "Closed" : app.busy ? "Working" : "Ready";
+  showLesson();
   document.body.classList.toggle("closed", !app.live);
   const icons = {
     send: '<path d="M12 19V5M6 11l6-6 6 6"/>',
@@ -59,7 +108,7 @@ function refresh() {
   send.disabled = !app.live || (!stopping && !words.value.trim() && !app.quote);
   words.disabled = !app.live;
   $("prompts").hidden = !app.live || app.busy || !app.page || app.quiz || Boolean(app.quote);
-  words.placeholder = app.quote ? "What do you want to know about it?" : app.page ? "Ask about this page" : "What do you want to learn?";
+  words.placeholder = app.quote ? "What do you want to know about it?" : app.draft ? "Ask Bob anything" : app.page ? app.quiz ? "Ask about the test" : `Ask about step ${app.step}` : "What do you want to learn?";
   words.style.height = "auto";
   words.style.height = `${words.scrollHeight}px`;
 }
@@ -102,6 +151,9 @@ function fillShelf() {
 function openPage(slug, version = Date.now()) {
   app.page = slug;
   app.step = 1;
+  app.steps = [];
+  app.title = "";
+  app.quiz = false;
   app.draft = null;
   page.src = `/pages/${slug}.html?v=${version}#theme=${root.dataset.theme}`;
   page.hidden = false;
@@ -185,6 +237,7 @@ async function say(text) {
   }
   return sent;
 }
+const quoted = (text, question) => `> ${text.replace(/\s*\n\s*/g, " ")}\n\n${question}`;
 function setQuote(text) {
   app.quote = text;
   $("quote").hidden = !text;
@@ -198,7 +251,7 @@ $("composer").addEventListener("submit", async (event) => {
   if (app.busy && !text) { post("/stop", {}); return; }
   if (!text && !app.quote) return;
   const quote = app.quote;
-  const full = quote ? `"${quote}"\n\n${text || "Explain this part to me."}` : text;
+  const full = quote ? quoted(quote, text || "Explain this more simply") : text;
   words.value = "";
   setQuote("");
   if (!(await say(full))) { words.value = text; setQuote(quote); }
@@ -261,11 +314,13 @@ addEventListener("message", (event) => {
     page.contentWindow.postMessage({ bob: true, notes }, "*");
   }
   if (data.type === "note" && Number.isInteger(data.step)) store.set(`note-${app.page}-${data.step}`, String(data.text).slice(0, 4000));
-  if (data.type === "step") Object.assign(app, { step: Number(data.step) || 1, title: String(data.title).slice(0, 120), quiz: Boolean(data.quiz) });
+  if (data.type === "step") Object.assign(app, { step: Number(data.step) || 1, title: String(data.title).slice(0, 120), quiz: Boolean(data.quiz), steps: Array.isArray(data.steps) ? data.steps.slice(0, 9).map((each) => ({ name: String(each.name).slice(0, 40), seen: Boolean(each.seen) })) : [] });
   if (data.type === "ask") {
-    fold(false);
-    setQuote(String(data.words).slice(0, 600));
-    words.focus();
+    const about = String(data.words).slice(0, 600);
+    const question = String(data.question ?? "").trim().slice(0, 600);
+    fold(false, !question);
+    if (question) say(quoted(about, question));
+    else { setQuote(about); words.focus(); }
   }
   if (data.type === "stuck") {
     fold(false);
@@ -303,11 +358,10 @@ on("message", (entry) => {
   if (entry.role === "bob" && document.body.classList.contains("folded")) document.body.classList.add("unread");
 });
 talk.addEventListener("click", (event) => {
-  const link = event.target.closest("a");
-  const slug = link && link.origin === location.origin && new URL(link.href).searchParams.get("page");
-  if (!slug || !app.pages.some((each) => each.slug === slug)) return;
+  const lesson = event.target.closest("a") && lessonIn(event.target.closest("a"));
+  if (!lesson) return;
   event.preventDefault();
-  openPage(slug);
+  if (lesson.slug !== app.page) openPage(lesson.slug);
   if (narrow.matches) fold(true);
 });
 on("drop", ({ id }) => talk.querySelector(`[data-id="${CSS.escape(id)}"]`)?.remove());
@@ -316,6 +370,7 @@ on("draft", showDraft);
 on("page", ({ slug, pages }) => {
   app.pages = pages;
   openPage(slug);
+  dressLinks(talk);
   if (narrow.matches) fold(true);
 });
 on("closed", setClosed);

@@ -78,7 +78,7 @@ Ask to learn something, or type `/study`.
 
 > Teach me how overfitting works.
 
-Bob replies with a link and opens the page in your browser, with your terminal chat on the left and the lesson on the right. Both show the same session, so you can type in either one. Each lesson starts from the beginning, explains one idea per step with a picture or a worked example, and ends with a short test on what it taught. Select any text to ask about it, or press **I don't get this step** for another explanation. You can add a note to each step, and notes stay in that browser. The chat folds into a slim bar with **Chat** and **Pages** buttons.
+Bob replies with a link and opens the page in your browser, with your terminal chat on the left and the lesson on the right. Both show the same session, so you can type in either one. Each lesson starts from the beginning, explains one idea per step with a picture or a worked example, and ends with a short test on what it taught. Click any paragraph, or select some text, to ask Bob about it on the spot. You can also press **I don't get this step** for another explanation. You can add a note to each step, and notes stay in that browser. The chat folds into a slim bar with **Chat** and **Pages** buttons.
 
 The page runs on your computer at `127.0.0.1` while Bob is open, and only your browser can connect with the private link Bob opens.
 

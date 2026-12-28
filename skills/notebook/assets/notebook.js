@@ -9,6 +9,11 @@ const ICONS = {
   moon: '<path d="M19.6 14.4A8.2 8.2 0 1 1 10.2 4a6.6 6.6 0 0 0 9.4 10.4z"/>',
   next: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  chat: '<path d="M5 5h14a1.500 1.500 0 0 1 1.500 1.500v9A1.500 1.500 0 0 1 19 17h-7l-4.500 3.500V17H5a1.500 1.500 0 0 1-1.500-1.500v-9A1.500 1.500 0 0 1 5 5z"/>',
+  up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  simple: '<path d="M5 7h14M5 12h9M5 17h5"/>',
+  example: '<path d="M4.500 5.500h6v6h-6zM13.500 12.500h6v6h-6zM13.500 8.500h6M4.500 15.500h6"/>',
+  why: '<path d="M9 9a3 3 0 1 1 4.500 2.600c-1 .6-1.500 1.200-1.500 2.400M12 17.500v.01"/><circle cx="12" cy="12" r="9"/>',
   cross: '<path d="M7 7l10 10M17 7L7 17"/>',
   tick: '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
 };
@@ -235,8 +240,22 @@ function shrinkEquations(where) {
   }
 }
 
+function snapToLines(spread) {
+  const words = spread.querySelector(".words");
+  if (spread.classList.contains("test")) return;
+  const row = parseFloat(getComputedStyle(document.body).getPropertyValue("--row"));
+  for (const block of words.children) {
+    if (block.matches(".notes")) continue;
+    block.style.marginBottom = "0px";
+    const height = block.getBoundingClientRect().height;
+    const rest = Math.ceil(height / row - 0.03) * row - height;
+    block.style.marginBottom = `${Math.max(0, rest).toFixed(2)}px`;
+  }
+}
+
 function settle(spread) {
   shrinkEquations(spread);
+  snapToLines(spread);
   const side = spread.querySelector(".side");
   for (const picture of side.querySelectorAll("svg.figure")) {
     const outer = side.getBoundingClientRect();
@@ -278,7 +297,7 @@ function show(index) {
     tab.querySelector("b").innerHTML = done ? icon("tick") : tab.classList.contains("quiz") ? "" : position + 1;
   });
   arrange();
-  tell({ type: "step", step: next + 1, title: spread.dataset.tab, quiz: spread.classList.contains("test") });
+  tell({ type: "step", step: next + 1, title: spread.dataset.tab, quiz: spread.classList.contains("test"), steps: stage.spreads.map((each) => ({ name: each.dataset.tab, seen: Boolean(each.dataset.seen) })) });
 }
 
 function build() {
@@ -443,31 +462,114 @@ function prepareTest(questions, turn) {
   });
 }
 
+function wordsIn(element) {
+  const copy = element.cloneNode(true);
+  for (const math of copy.querySelectorAll(".katex")) math.replaceWith(math.querySelector("annotation")?.textContent ?? math.textContent);
+  for (const part of copy.querySelectorAll("li, p, h3, dt, dd, td, th, label, figcaption")) part.append(" ");
+  return copy.textContent.replace(/\s+/g, " ").trim().slice(0, 600);
+}
+
+const ASKABLE = ".words > p, .words > ul, .words > ol, .words > .terms, .side > .example, .side > pre, .side > table, .under figcaption, .why";
+const QUICK = [["simple", "Explain this more simply"], ["example", "Give me an example of this"], ["why", "Why is this true?"]];
+
 function prepareAsking() {
   if (!embedded) return;
-  const ask = make("button", "pen-button ask", "Ask Bob about this");
-  ask.hidden = true;
-  document.body.append(ask);
-  const place = () => {
-    const selection = getSelection();
-    const words = selection.toString().replace(/\s+/g, " ").trim();
-    const from = selection.anchorNode?.parentElement;
-    if (words.length < 3 || !from?.closest(".spread")) { ask.hidden = true; return; }
-    const area = selection.getRangeAt(0).getBoundingClientRect();
-    ask.hidden = false;
-    ask.style.left = `${Math.max(8, Math.min(innerWidth - ask.offsetWidth - 8, area.left + area.width / 2 - ask.offsetWidth / 2))}px`;
-    ask.style.top = `${area.top > 64 + 58 ? area.top - 54 : area.bottom + 10}px`;
-    ask.dataset.words = words.slice(0, 600);
+  const hint = make("div", "hint", `${icon("chat")}Ask Bob`);
+  hint.hidden = true;
+  hint.setAttribute("aria-hidden", "true");
+  const asker = make("div", "asker", `<div class="field"><input type="text" maxlength="600" placeholder="Ask Bob about this" aria-label="Your question about this text" autocomplete="off"><button type="button" aria-label="Send">${icon("up")}</button></div><div class="quick">${QUICK.map(([name, words]) => `<button type="button">${icon(name)}${words}</button>`).join("")}</div>`);
+  asker.hidden = true;
+  asker.setAttribute("role", "dialog");
+  asker.setAttribute("aria-label", "Ask Bob about this text");
+  document.body.append(hint, asker);
+  const input = asker.querySelector("input");
+  let quote = "";
+  let source = null;
+
+  const close = (refocus) => {
+    if (asker.hidden) return;
+    asker.hidden = true;
+    input.value = "";
+    source?.classList.remove("asking");
+    if (refocus) source?.focus({ preventScroll: true });
+    source = null;
   };
-  addEventListener("pointerup", () => setTimeout(place));
-  addEventListener("keyup", (event) => { if (event.shiftKey || event.key === "Shift") place(); });
-  addEventListener("scroll", () => { ask.hidden = true; }, true);
-  ask.addEventListener("pointerdown", (event) => event.preventDefault());
-  ask.addEventListener("click", () => {
-    tell({ type: "ask", words: ask.dataset.words });
-    ask.hidden = true;
+  const open = (words, area, block) => {
+    close();
+    quote = words;
+    source = block;
+    block?.classList.add("asking");
+    hint.hidden = true;
+    asker.hidden = false;
+    const below = area.bottom + 14;
+    const top = below + asker.offsetHeight < innerHeight - 8 ? below : Math.max(8, area.top - asker.offsetHeight - 14);
+    asker.style.left = `${Math.max(12, Math.min(innerWidth - asker.offsetWidth - 12, area.left))}px`;
+    asker.style.top = `${Math.min(top, innerHeight - asker.offsetHeight - 8)}px`;
+    if (block) input.focus({ preventScroll: true });
+  };
+  const send = (question) => {
+    tell({ type: "ask", words: quote, question });
     getSelection().removeAllRanges();
+    close();
+  };
+  const sendTyped = () => send(input.value.trim() || QUICK[0][1]);
+  asker.querySelector(".field button").addEventListener("click", sendTyped);
+  input.addEventListener("keydown", (event) => { if (event.key === "Enter" && !event.isComposing) sendTyped(); });
+  asker.querySelectorAll(".quick button").forEach((button, index) => button.addEventListener("click", () => send(QUICK[index][1])));
+
+  for (const block of document.querySelectorAll(ASKABLE)) {
+    block.classList.add("askable");
+    block.tabIndex = 0;
+    block.setAttribute("aria-description", "Press Enter to ask Bob about this");
+    block.addEventListener("pointerenter", (event) => {
+      if (event.pointerType === "touch" || !asker.hidden) return;
+      hint.hidden = false;
+      const area = block.getBoundingClientRect();
+      hint.style.left = `${Math.max(8, area.right - hint.offsetWidth)}px`;
+      hint.style.top = `${Math.min(innerHeight - 94, area.bottom - 5)}px`;
+    });
+    block.addEventListener("pointerleave", () => { hint.hidden = true; });
+    block.addEventListener("click", (event) => {
+      if (event.target.closest("a, button, input, label") || !getSelection().isCollapsed) return;
+      event.stopPropagation();
+      if (source === block) close();
+      else open(wordsIn(block), block.getBoundingClientRect(), block);
+    });
+    block.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" || event.target !== block) return;
+      event.preventDefault();
+      open(wordsIn(block), block.getBoundingClientRect(), block);
+    });
+  }
+  addEventListener("pointerup", (event) => {
+    if (asker.contains(event.target)) return;
+    setTimeout(() => {
+      const selection = getSelection();
+      const words = selection.toString().replace(/\s+/g, " ").trim();
+      if (words.length < 3 || !selection.anchorNode?.parentElement?.closest(".spread")) return;
+      open(words.slice(0, 600), selection.getRangeAt(0).getBoundingClientRect(), null);
+    });
   });
+  addEventListener("pointerdown", (event) => { if (!asker.contains(event.target) && !source?.contains(event.target)) close(); });
+  addEventListener("keydown", (event) => { if (event.key === "Escape") close(true); });
+  addEventListener("scroll", () => { hint.hidden = true; close(); }, true);
+  addEventListener("resize", () => close());
+}
+
+function prepareTabs() {
+  const tabs = document.querySelector(".tabs");
+  const glide = make("div", "glide");
+  tabs.prepend(glide);
+  for (const tab of tabs.querySelectorAll(".tab")) {
+    tab.addEventListener("pointerenter", () => {
+      glide.classList.toggle("fresh", glide.style.opacity !== "1");
+      glide.style.width = `${tab.offsetWidth}px`;
+      glide.style.transform = `translateX(${tab.offsetLeft}px)`;
+      void glide.offsetWidth;
+      glide.style.opacity = "1";
+    });
+  }
+  tabs.addEventListener("pointerleave", () => { glide.style.opacity = "0"; });
 }
 
 addEventListener("DOMContentLoaded", () => {
@@ -493,6 +595,7 @@ addEventListener("DOMContentLoaded", () => {
     if (event.key === "ArrowRight") show(stage.at + 1);
     if (event.key === "ArrowLeft") show(stage.at - 1);
   });
+  prepareTabs();
   prepareAsking();
   show((Number(hints.get("step")) || 1) - 1);
   arrange();

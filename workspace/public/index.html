@@ -20,15 +20,18 @@
 </nav>
 <aside class="chat" aria-label="Chat with Bob">
   <header>
-    <span class="bob">Bob</span>
+    <span class="mark" aria-hidden="true"></span>
+    <p class="bob"><b>Bob</b><span id="mood">Ready</span></p>
     <button class="bar-button" id="shelf-button" type="button" popovertarget="shelf"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500h8.500L19 8v12.500H6zM14 3.500V8.500h5M9 13h7M9 16.500h7"/></svg>Pages</button>
     <button class="bar-button" id="fold" type="button" aria-label="Hide the chat" title="Hide the chat"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.500h14A1.500 1.500 0 0 1 20.500 6v12a1.500 1.500 0 0 1-1.500 1.500H5A1.500 1.500 0 0 1 3.500 18V6A1.500 1.500 0 0 1 5 4.500zM9.500 4.500v15M16.500 9.500L14 12l2.500 2.500"/></svg></button>
   </header>
+  <section class="lesson" id="lesson" aria-label="This lesson" hidden><h2></h2><p></p><div class="track"></div></section>
   <div class="talk" id="talk" role="log" aria-live="polite"></div>
   <p class="status" id="status" role="status" hidden><span class="wave" aria-hidden="true"><i></i><i></i><i></i></span><span id="status-words"></span></p>
   <div class="prompts" id="prompts" hidden>
-    <button type="button" data-text="Explain this step more simply">Explain simply</button>
-    <button type="button" data-text="Show me another example of this step">Another example</button>
+    <button type="button" data-text="Explain this step more simply"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h9M5 17h5"/></svg>Simplify</button>
+    <button type="button" data-text="Show me another example of this step"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 5.500h6v6h-6zM13.500 12.500h6v6h-6zM13.500 8.500h6M4.500 15.500h6"/></svg>Example</button>
+    <button type="button" data-text="Ask me one question about this step"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Quiz me</button>
   </div>
   <form id="composer">
     <div class="quote" id="quote" hidden><span></span><button type="button" aria-label="Remove the quote"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>
