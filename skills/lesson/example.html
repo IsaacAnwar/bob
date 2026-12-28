@@ -1,0 +1,116 @@
+<h1>Learning rate</h1>
+<p class="goal">After this lesson you can explain how a model learns from its mistakes, and work out what happens when it changes too much at once.</p>
+
+<section class="step" data-tab="Weights and loss">
+  <h2>A model has numbers it can change</h2>
+  <p>Imagine a model that guesses house prices. It multiplies the size of the house by a number to get a price. That number is a <dfn>weight</dfn>. Training a model means finding a good value for each weight.</p>
+  <p>To know if a value is good, we score the guesses. The score is called the <dfn>loss</dfn>. A loss of 0 means the guesses are perfect, and a higher loss means they are further off.</p>
+  <p class="key">Training looks for the weight that gives the lowest loss.</p>
+  <figure>
+    <svg id="bowl"></svg>
+    <label>Weight <input type="range" name="w" min="-4" max="4" step="0.5" value="3"></label>
+    <figcaption>In this small example the best weight is 0. Move the slider and watch the loss grow as you move away from it.</figcaption>
+  </figure>
+</section>
+
+<section class="step" data-tab="Which way to go">
+  <h2>The slope says which way to go</h2>
+  <p>A real model has far too many weights to try every value. It starts with a random value and looks at how steep the curve is at that spot. This steepness is called the <dfn>gradient</dfn>.</p>
+  <p>If the curve goes up to the right, the gradient is positive, so a smaller weight lowers the loss. If the curve goes down to the right, the gradient is negative, so a larger weight lowers the loss.</p>
+  <p class="key">The model always moves its weight in the downhill direction.</p>
+  <figure>
+    <svg id="slope"></svg>
+    <label>Weight <input type="range" name="w" min="-4" max="4" step="0.5" value="2.5"></label>
+    <figcaption>The red line shows the slope at the dot. It is flat at the bottom, where there is nothing left to improve.</figcaption>
+  </figure>
+</section>
+
+<section class="step" data-tab="How far to step">
+  <h2>The learning rate sets the size of each step</h2>
+  <p>The gradient gives the direction. We still have to choose how far to move. The <dfn>learning rate</dfn> is a small number that we multiply by the gradient to get the size of the step.</p>
+  <p>\[ \text{new weight} = \text{old weight} - \text{learning rate} \times \text{gradient} \]</p>
+  <p>After each step the model measures the gradient again and takes another step. Repeating this is called <dfn>gradient descent</dfn>.</p>
+  <p class="key">A step is the learning rate times the gradient.</p>
+  <div class="example">
+    <h3>Example with a learning rate of 0.1</h3>
+    <p>In our example the loss is the weight squared, so the gradient is 2 times the weight.</p>
+    <ol class="steps">
+      <li>The weight starts at 4. The loss is 4 × 4 = 16.</li>
+      <li>The gradient is 2 × 4 = 8.</li>
+      <li>The step is 0.1 × 8 = 0.8.</li>
+      <li>The new weight is 4 - 0.8 = 3.2.</li>
+      <li>The new loss is 3.2 × 3.2 = 10.24, which is lower than 16.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="step" data-tab="Steps too big">
+  <h2>A learning rate can be too high</h2>
+  <p>With a tiny learning rate, the weight moves toward 0 very slowly, and training takes a long time.</p>
+  <p>With a large one, the step can jump past the bottom and land on the other side. If it lands further away than it started, the next step is even bigger. The loss then grows at every step, and we say that training <dfn>diverges</dfn>.</p>
+  <p class="key">In this example, any learning rate above 1 makes the loss grow.</p>
+  <figure>
+    <svg id="path"></svg>
+    <label>Learning rate <input type="range" name="rate" min="0.05" max="1.1" step="0.05" value="0.1"></label>
+    <figcaption>Each dot is the weight after one more step. Try 0.1, then 0.9, then 1.1.</figcaption>
+  </figure>
+</section>
+
+<section class="test">
+  <div class="question" data-answer="1" data-step="1">
+    <p>What does a loss of 0 tell you?</p>
+    <button>The model has not started training</button>
+    <button>The guesses are perfect</button>
+    <button>The weight is wrong</button>
+    <p class="why">The loss measures how far off the guesses are, so 0 means there is no error.</p>
+  </div>
+  <div class="question" data-answer="0" data-step="2">
+    <p>The gradient is positive at the current weight. What should the model do?</p>
+    <button>Make the weight smaller</button>
+    <button>Make the weight larger</button>
+    <button>Leave the weight alone</button>
+    <p class="why">A positive gradient means the curve goes up to the right, so downhill is to the left.</p>
+  </div>
+  <div class="question" data-answer="2" data-step="3">
+    <p>The weight is 5, the gradient is 10, and the learning rate is 0.1. What is the new weight?</p>
+    <button>6</button>
+    <button>4.9</button>
+    <button>4</button>
+    <p class="why">The step is 0.1 × 10 = 1, and 5 - 1 = 4.</p>
+  </div>
+  <div class="question" data-answer="1" data-step="4">
+    <p>The loss gets higher after every training step. What should you try first?</p>
+    <button>Raise the learning rate</button>
+    <button>Lower the learning rate</button>
+    <button>Train for longer</button>
+    <p class="why">A growing loss means the steps are jumping past the bottom, so they need to be smaller.</p>
+  </div>
+</section>
+
+<script>
+const bowl = plot("#bowl", { x: [-4, 4], y: [0, 16], xlabel: "weight", ylabel: "loss" });
+play("#bowl", ({ w }) => {
+  bowl.curve((x) => x * x);
+  bowl.line(w, 0, w, w * w);
+  bowl.dot(w, w * w, "loss " + (w * w).toFixed(2));
+});
+
+const slope = plot("#slope", { x: [-4, 4], y: [0, 16], xlabel: "weight", ylabel: "loss" });
+play("#slope", ({ w }) => {
+  slope.curve((x) => x * x);
+  slope.line(w - 1.5, w * w - 3 * w, w + 1.5, w * w + 3 * w);
+  slope.dot(w, w * w, "gradient " + 2 * w);
+});
+
+const path = plot("#path", { x: [0, 8], y: [-8, 8], xlabel: "step", ylabel: "weight" });
+play("#path", ({ rate }) => {
+  let w = 4;
+  for (let step = 0; step < 8; step++) {
+    const next = w * (1 - 2 * rate);
+    path.line(step, w, step + 1, next, "pen");
+    path.dot(step, w, undefined, "pen");
+    w = next;
+  }
+  path.dot(8, w, "weight " + w.toFixed(2));
+});
+</script>

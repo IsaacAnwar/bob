@@ -31,6 +31,7 @@ if (!adminCommands.has(args[0])) {
   const interactive = process.stdin.isTTY && process.stdout.isTTY &&
     !flags.some((arg) => nonInteractiveFlags.has(arg) || arg.startsWith("--mode="));
   launchArgs = [
+    "--extension", join(root, "workspace", "index.ts"),
     ...[skill, lesson, notebook, plainWords].flatMap((path) => ["--skill", path]),
     ...[skill, plainWords].flatMap((path) => ["--append-system-prompt", path]),
     ...args,

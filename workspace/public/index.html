@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bob</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d2433'/%3E%3Cpath d='M11 7v17M11 17c0-3 2-5 5-5s6 2 6 6-3 6-6 6-5-2-5-5' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/paper.css">
+<link rel="stylesheet" href="/app.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<aside class="chat" aria-label="Chat with Bob">
+  <header>
+    <span class="bob" aria-label="Bob">b<i>o</i>b</span>
+    <button class="cover-button" id="shelf-button" type="button" popovertarget="shelf"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.500c4-.8 6 .2 7 1.500 1-1.300 3-2.300 7-1.500V18c-4-.8-6 .2-7 1.500-1-1.300-3-2.300-7-1.500zM12 6v13"/></svg>My pages</button>
+    <button class="cover-button" id="fold" type="button" aria-label="Hide the chat"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 6l-6 6 6 6M19 6l-6 6 6 6"/></svg></button>
+  </header>
+  <div id="shelf" popover><ul></ul></div>
+  <div class="talk" id="talk" role="log" aria-live="polite"></div>
+  <p class="status" id="status" role="status" hidden><span class="wave" aria-hidden="true"><i></i><i></i><i></i></span><span id="status-words"></span></p>
+  <div class="prompts" id="prompts" hidden>
+    <button type="button">Explain it more simply</button>
+    <button type="button">Show me another example</button>
+  </div>
+  <form id="composer">
+    <div class="quote" id="quote" hidden><span></span><button type="button" aria-label="Remove the quote"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>
+    <textarea id="words" rows="1" placeholder="Ask Bob anything" aria-label="Message Bob"></textarea>
+    <button id="send" type="submit" aria-label="Send"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+  </form>
+</aside>
+<div class="divider" id="divider" role="separator" aria-orientation="vertical" aria-label="Resize the chat" tabindex="0"></div>
+<section class="desk" aria-label="Notebook">
+  <iframe id="page" title="Notebook page" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" hidden></iframe>
+  <button class="cover-button" id="theme" type="button" hidden></button>
+  <div class="blank" id="blank" hidden></div>
+  <button class="pen-button" id="unfold" type="button" hidden>Chat with Bob</button>
+</section>
+</body>
+</html>

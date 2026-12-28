@@ -1,52 +1,78 @@
 ---
 name: notebook
-description: The one design system for every teaching page, artifact, cheat sheet, diagram, comparison, or interactive lesson. Gives them the same paper notebook look, parts, colors, fonts, and light and dark toggle. Always use it when making an HTML page that explains something, in place of any other design skill.
+description: The one design system for every teaching page Bob makes, including lessons, cheat sheets, diagrams, and comparisons. Lists the page parts and drawing tools. Read it before calling make_page, in place of any other design skill.
 ---
 
 # Notebook pages
 
-Every teaching page looks like it came from the same paper notebook. You write the content. The build script adds the paper, fonts, colors, and the light and dark button at the top, then tests and opens the page.
+A page is an open lab notebook beside the chat. The left page is ruled paper for words. The right page is graph paper for pictures and examples. You write the content, and `make_page` adds the design, tests the page, and opens it.
 
-For an interactive page about one idea, follow the `lesson` skill for the teaching. It uses these same parts.
+## Structure
 
-## Write the page
+```html
+<h1>Short topic name</h1>
+<p class="goal">After this page you can ...</p>
 
-Save only the content to `~/Lessons/source/<slug>.html`: an `<h1>`, then the parts below. Leave out `<html>`, `<head>`, and the theme button.
+<section class="step" data-tab="Short tab name">
+  <h2>What this step says</h2>
+  <p>...</p>
+  <p class="key">The point in one sentence.</p>
+  <figure>
+    <svg id="fig1"></svg>
+    <label>Name <input type="range" name="k" min="0" max="1" step="0.1" value="0.5"></label>
+    <figcaption>What to move and what to watch.</figcaption>
+  </figure>
+</section>
 
-Keep it to one idea per page and 400 words at most. Let a picture do the explaining and keep the words around it short. Write every line, including headings and labels, by the `plain-words` skill. Pick only the parts the idea needs.
+<section class="test">
+  <div class="question" data-answer="1" data-step="1">
+    <p>Question?</p>
+    <button>Choice</button><button>Choice</button><button>Choice</button>
+    <p class="why">The reason.</p>
+  </div>
+</section>
+
+<script>
+const fig1 = plot("#fig1", { x: [0, 1], y: [0, 4], xlabel: "size", ylabel: "cost" });
+play("#fig1", ({ k }) => { fig1.curve((x) => k * x); fig1.dot(1, k, "cost " + k); });
+</script>
+```
+
+Each step is one spread with its own tab, and the tab name has 20 letters at most. Figures, examples, tables, and code go to the right page by themselves. Everything else goes on the left. Next and Back buttons, step numbers, the score, and the light and dark button are added for you. `data-answer` counts from 0 and `data-step` counts from 1.
+
+A lesson (`kind: "lesson"`) has 3 to 7 steps and ends with a test. A cheat sheet (`kind: "sheet"`) has 1 to 5 steps and no test unless they ask for one. Write every line by the `plain-words` skill.
+
+## Parts
 
 | Part | Write |
 |---|---|
-| Title, heading | `<h1>`, `<h2>` |
-| Opening sentence | `<p class="idea">` |
-| Highlighter | `<mark>`, for the few words that matter most |
-| Warning or tip | `<p class="sticky">`, one per page |
-| Side by side | `<div class="pair"><div>...</div><div>...</div></div>` |
+| New word, where you explain it | `<dfn>loss</dfn>` |
+| Words to remember | `<dl class="terms"><dt>Loss</dt><dd>How far off the guesses are.</dd></dl>` |
+| Point of the step | `<p class="key">`, once per step |
+| Highlighter | `<mark>`, for a few words |
+| Worked example | `<div class="example"><h3>...</h3><p>...</p></div>`, with no other `<div>` inside |
 | Numbered steps | `<ol class="steps"><li>` |
-| Hidden answer | `<details class="card"><summary>Question</summary><p>Answer</p></details>` |
 | Table, code | `<table>` with `<thead>`, `<pre><code>` |
-| Guess first | `<section class="predict" data-answer="1">` holding a `<p>`, two or three `<button>`, and `<p class="why">`. Positions count from 0. Everything from the picture on stays hidden until they choose. |
-| Slider | `<section class="play">` holding an `<svg id="fig">` and `<label>Name <input type="range" name="k" min="0" max="1" step="0.1" value="0.5"></label>` |
-| Button, on or off | Inside the play section, `<button type="button" id="again">` with a click listener that redraws, or `<label><input type="checkbox" name="on"> Name</label>`, which `play` passes as true or false |
-| Last line | `<p class="takeaway">` |
+| Link to a source | `<a href="https://...">`, which opens in a new tab |
 | Math | `\( ... \)` in a sentence, `\[ ... \]` on its own |
+| Slider, tick box, button | Inside the `<figure>`: `<label>Name <input type="range" ...></label>`, `<label><input type="checkbox" name="on"> Name</label>`, `<button type="button" id="again">` |
 
-## Draw
+## Drawing
 
-Put `<svg id="fig"></svg>` where the picture goes and draw it in one `<script>` at the end. Colors are `"ink"`, `"pen"`, `"red"`, `"green"`, and `"marker"`. Use pen for the main thing and red for the thing to watch.
+Use one `<figure>` per step, and give each `<svg>` its own id. Colors are `"ink"`, `"pen"`, `"red"`, `"green"`, and `"marker"`. Pen is for the main thing and red is for the thing to watch.
 
-**Graphs.** `const fig = plot("#fig", { x: [0, 1], y: [0, 4], xlabel, ylabel })` gives `curve(fn, color)`, `line(x1, y1, x2, y2, color)`, `dot(x, y, label, color)`, `area(fn, from, to, color)`, and `text(x, y, words, color)`, all in graph units.
+**Graphs.** `plot("#id", { x: [from, to], y: [from, to], xlabel, ylabel })` gives `curve(fn, color)`, `line(x1, y1, x2, y2, color)`, `dot(x, y, label, color)`, `area(fn, from, to, color)`, and `text(x, y, words, color)`, all in graph units.
 
-**Diagrams.** `const fig = sketch("#fig", { height: 320, name: "What it shows" })` is always 640 wide and gives hand-drawn `box(x, y, w, h, label, color, fill)`, `circle(x, y, r, label, color, fill)`, `line(x1, y1, x2, y2, color)`, `arrow(x1, y1, x2, y2, color)`, and `text(x, y, words, color)`. Letters are about 11 wide, so size boxes to fit their labels. Leave 40 between shapes for arrows.
+**Diagrams.** `sketch("#id", { height: 280, name: "What it shows" })` is always 480 wide and gives `box(x, y, w, h, label, color, fill)`, `circle(x, y, r, label, color, fill)`, `line(x1, y1, x2, y2, color)`, `arrow(x1, y1, x2, y2, color)`, and `text(x, y, words, color)`. These are the full signatures. `label`, `color`, and `fill` are optional, and `fill` is one of the five colors. A letter is about 10 wide, so a box needs 10 for each letter plus 16. Leave 40 between shapes for arrows. A height from 240 to 340 fills the page well.
 
-**Sliders.** `play(({ k }) => { ... })` runs at the start and on every move. It clears the drawings inside the play section first, so draw everything there each time.
+**Show amounts by size.** When a picture is about numbers, make the length or height of a box follow the value, or use a graph. Boxes that only repeat words from the left page do not help.
 
-## Keep every page the same
+**Moving pictures.** `play("#id", ({ k }) => { ... })` draws at the start and after every change, and clears that picture first. Draw everything inside it. It returns a function that draws again, for a button's click listener. A picture that never changes needs no `play`.
 
-These parts, five colors, and four fonts are the whole kit. The build rejects custom styles, other colors, other libraries, and slogan-like wording. If a page seems to need something else, find the simpler picture that fits the kit.
+Your script runs in its own scope, so any variable name is safe.
 
-## Build it
+These parts, five colors, and three fonts are the whole kit. `make_page` rejects custom styles, other colors, and other libraries. If something does not fit, find a simpler picture.
 
-Run `node scripts/build.mjs ~/Lessons/source/<slug>.html` with the script path resolved from this skill's directory. If it reports a problem, fix the content and run it again. To change a page later, edit its source file and rebuild.
+## Fixing and changing
 
-Then tell the learner in a sentence or two what to look at. Leave the explanation to the page.
+`make_page` tests every slider, button, and answer. If it reports problems, send only `edits` with the exact text to replace. Use `edits` too when the learner asks for a change to a page. The content of each page is saved in `~/Lessons/source/<slug>.html`.
