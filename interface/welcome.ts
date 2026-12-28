@@ -31,7 +31,7 @@ export function showWelcome(tui: TUI, palette: Theme, needsLogin: boolean) {
       const key = (name: string, label: string) => palette.fg("accent", name) + palette.fg("muted", ` ${label}`);
       const row = (text = "") => border("│") + center(text, width - 2) + border("│");
       const hints = needsLogin
-        ? [key("/claude", "Claude plan"), key("/login", "others")].join("    ")
+        ? key("/login", "connect a model")
         : [key("/", "commands"), key("esc", "stop"), key("ctrl+o", "details")].join("    ");
       return [
         edge("╭╮", width, border),

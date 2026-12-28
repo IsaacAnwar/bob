@@ -28,7 +28,7 @@ const HEARD_WAIT_MS = 5000;
 const live = new Set<ChildProcess>();
 process.on("exit", () => { for (const child of live) child.kill("SIGKILL"); });
 
-const SIGN_IN = "Claude Code isn't signed in. Open another terminal, run `claude auth login`, then send your message again.";
+const SIGN_IN = "Claude Code isn't signed in. Type /login and pick Claude, then send your message again.";
 
 const BAD_KEY = "Claude Code is using an API key that Anthropic rejected. Fix or remove ANTHROPIC_API_KEY, restart Bob, and try again.";
 

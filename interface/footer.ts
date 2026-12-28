@@ -41,7 +41,7 @@ function contextMeter(percent: number, color: ThemeColor, theme: Theme) {
 
 function modelStatus(pi: ExtensionAPI, ctx: ExtensionContext, theme: Theme, room: number) {
   const model = connectedModel(ctx);
-  if (!model) return theme.fg("warning", "/claude or /login to connect a model");
+  if (!model) return theme.fg("warning", "/login to connect a model");
 
   const level = pi.getThinkingLevel();
   const percent = Math.min(100, Math.round(ctx.getContextUsage()?.percent ?? 0));

@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { accessSync, constants, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, join } from "node:path";
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { BorderedLoader, type ExtensionAPI, type ExtensionContext } from "@earendil-works/pi-coding-agent";
 import {
   createAssistantMessageEventStream,
   createProvider,
@@ -20,8 +20,9 @@ import { ClaudeSession, type Setup } from "./session.ts";
 const ID = "claude-code";
 const MODELS = [["sonnet", "Claude Sonnet"], ["opus", "Claude Opus"], ["haiku", "Claude Haiku"]] as const;
 const PLAN_TOKEN = "sk-ant-oat";
-const INSTALL = "Claude Code isn't installed. Get it from https://claude.com/claude-code, run `claude auth login` in a terminal, then type /claude again.";
+const INSTALL = "Claude Code isn't installed. Get it from https://claude.com/claude-code, then type /login and pick Claude.";
 const SIGN_IN = "Claude Code isn't signed in. Open another terminal, run `claude auth login`, then type /claude again.";
+const WAITING = "Claude Code is opening your browser. Finish signing in there and come back. If nothing opens, press esc and run `claude auth login` in another terminal.";
 
 function findClaude() {
   const file = process.platform === "win32" ? "claude.exe" : "claude";
@@ -48,13 +49,29 @@ const signedIn = (command: string) => new Promise<boolean>((resolve) => {
   });
 });
 
+const runSignIn = (command: string, signal: AbortSignal) => new Promise<void>((resolve) => {
+  execFile(command, ["auth", "login"], { signal }, () => resolve()).stdin?.end();
+});
+
+async function signInWithClaudeCode(command: string, ctx: ExtensionContext, closing: AbortSignal) {
+  if (ctx.mode !== "tui") return "failed";
+  const finished = await ctx.ui.custom<boolean>((tui, theme, _keys, done) => {
+    const loader = new BorderedLoader(tui, theme, WAITING);
+    loader.onAbort = () => done(false);
+    void runSignIn(command, AbortSignal.any([loader.signal, closing])).then(() => done(true));
+    return loader;
+  }, { blocked: { kind: "auth", message: "Sign in to Claude Code" } });
+  if (!finished) return "cancelled";
+  return (await signedIn(command)) ? "done" : "failed";
+}
+
 function withoutPlanLogin(apiKey: ApiKeyAuth): ApiKeyAuth {
   return {
     ...apiKey,
     login: async (interaction) => {
       const credential = await apiKey.login!(interaction);
       if (credential.key?.trim().startsWith(PLAN_TOKEN)) {
-        throw new Error("That is a Claude plan token, not an API key. Type /claude to use your plan through Claude Code.");
+        throw new Error("That is a Claude plan token, not an API key. Type /login and pick Claude to use your plan through Claude Code.");
       }
       return credential;
     },
@@ -72,6 +89,7 @@ export default function (pi: ExtensionAPI) {
   const sessions = new Map<string, ClaudeSession>();
   let current: ExtensionContext | undefined;
   let warned = false;
+  const closing = new AbortController();
 
   const onKey = () => {
     if (warned) return;
@@ -181,9 +199,11 @@ export default function (pi: ExtensionAPI) {
         return;
       }
       if (!(await signedIn(command))) {
-        ctx.ui.notify(SIGN_IN, "warning");
-        return;
+        const result = await signInWithClaudeCode(command, ctx, closing.signal);
+        if (result === "failed") ctx.ui.notify(SIGN_IN, "warning");
+        if (result !== "done") return;
       }
+      await ctx.modelRegistry.refresh({ providers: [ID], allowNetwork: false });
       if (ctx.model?.provider === ID) {
         ctx.ui.notify(`Already using ${ctx.model.name}. Type /model to pick another one.`, "info");
         return;
@@ -196,6 +216,7 @@ export default function (pi: ExtensionAPI) {
   pi.on("session_start", (_event, ctx) => { current = ctx; });
   pi.on("session_shutdown", () => {
     current = undefined;
+    closing.abort();
     for (const session of sessions.values()) session.close();
     sessions.clear();
   });
