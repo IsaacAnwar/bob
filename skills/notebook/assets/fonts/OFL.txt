@@ -1,3 +1,4 @@
+Copyright 2022 The Shantell Sans Project Authors (https://github.com/arrowtype/shantell-sans)
 Caveat, Newsreader and JetBrains Mono are used here under the licence below.
 
 Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)

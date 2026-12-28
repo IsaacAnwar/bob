@@ -76,9 +76,9 @@ Ask for a page in plain words.
 
 > Make me an interactive page about overfitting.
 
-The [lesson skill](skills/lesson/SKILL.md) builds one screen with a question to guess, a picture with a slider, and one line to remember. The [notebook skill](skills/notebook/SKILL.md) gives every page the same ruled paper, handwriting, colors, and light and dark button. Pages are single files that work offline. They're saved in `~/Lessons`, or the folder set with `PI_LEARN_LESSONS`. If Chrome is installed, Bob tests each page before opening it.
+The [lesson skill](skills/lesson/SKILL.md) builds one screen with a question to guess, a picture with a slider, and one line to remember. The [notebook skill](skills/notebook/SKILL.md) gives every page the same ruled paper, handwriting, colors, and light and dark button. The [plain words skill](skills/plain-words/SKILL.md) keeps everything Bob writes in clear, full sentences. Pages are single files that work offline. They're saved in `~/Lessons`, or the folder set with `PI_LEARN_LESSONS`. If Chrome is installed, Bob tests each page before opening it.
 
-The bundled fonts are Caveat, Newsreader, and JetBrains Mono, under the [SIL Open Font License](skills/notebook/assets/fonts/OFL.txt).
+The bundled fonts are Caveat, Shantell Sans, Newsreader, and JetBrains Mono, under the [SIL Open Font License](skills/notebook/assets/fonts/OFL.txt).
 
 ## Use in Herdr
 

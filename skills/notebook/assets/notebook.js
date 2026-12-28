@@ -68,7 +68,7 @@ function prepare(selector, width, height, name) {
 }
 
 function writing(x, y, words, color, anchor) {
-  return node("text", { x, y, "text-anchor": anchor, "font-size": 25, style: `fill: ${paint(color)}; paint-order: stroke; stroke: var(--paper); stroke-width: 6px; stroke-linejoin: round` }, words);
+  return node("text", { x, y, "text-anchor": anchor, "font-size": 18, style: `fill: ${paint(color)}; paint-order: stroke; stroke: var(--paper); stroke-width: 6px; stroke-linejoin: round` }, words);
 }
 
 function ticks([low, high]) {
@@ -108,8 +108,8 @@ function plot(selector, { x, y, xlabel = "", ylabel = "" }) {
   frame.append(node("path", { d: handLine(box.left, floor, box.right + 6, floor), fill: "none", stroke: "var(--ink)", "stroke-width": 2, "stroke-linecap": "round" }));
   for (const value of upward.values) frame.append(node("text", { x: box.left - 9, y: py(value) + 6, "text-anchor": "end" }, value));
   for (const value of across.values) frame.append(node("text", { x: px(value), y: box.bottom + 23, "text-anchor": "middle" }, value));
-  frame.append(node("text", { x: box.left, y: 18, "font-size": 24 }, ylabel));
-  frame.append(node("text", { x: box.right, y: box.bottom + 47, "text-anchor": "end", "font-size": 24 }, xlabel));
+  frame.append(node("text", { x: box.left, y: 18, "font-size": 17 }, ylabel));
+  frame.append(node("text", { x: box.right, y: box.bottom + 47, "text-anchor": "end", "font-size": 17 }, xlabel));
   svg.append(defs, frame, shapes, marks);
 
   const trace = (fn, from, to) => {
@@ -154,6 +154,7 @@ function plot(selector, { x, y, xlabel = "", ylabel = "" }) {
 }
 
 function sketch(selector, { width = 640, height = 320, name = "Sketch" } = {}) {
+  if (width !== 640) throw new Error("Every sketch is 640 wide, so the lettering stays the same size. Change the height instead");
   const svg = prepare(selector, width, height, name);
   const layer = node("g", {});
   svg.append(layer);
@@ -168,13 +169,13 @@ function sketch(selector, { width = 640, height = 320, name = "Sketch" } = {}) {
       inside(x, y); inside(x + w, y + h);
       if (fill) layer.append(node("rect", { x, y, width: w, height: h, rx: 5, fill: paint(fill) }));
       stroke(handLine(x - 2, y, x + w + 2, y) + handLine(x + w, y - 2, x + w, y + h + 2) + handLine(x + w + 2, y + h, x - 2, y + h) + handLine(x, y + h + 2, x, y - 2), color);
-      if (label !== undefined) layer.append(node("text", { x: x + w / 2, y: y + h / 2 + 8, "text-anchor": "middle", "font-size": 25 }, label));
+      if (label !== undefined) layer.append(node("text", { x: x + w / 2, y: y + h / 2 + 6, "data-room": w - 8, "text-anchor": "middle", "font-size": 18 }, label));
     },
     circle(x, y, r, label, color = "pen", fill) {
       inside(x - r, y - r); inside(x + r, y + r);
       const shift = wobble(x, y, r) * r * 0.05;
       stroke(`M${x + shift} ${y - r}C${x + r * 0.62} ${y - r} ${x + r} ${y - r * 0.5} ${x + r} ${y + shift}S${x + r * 0.5} ${y + r} ${x - shift} ${y + r}S${x - r} ${y + r * 0.55} ${x - r} ${y}S${x - r * 0.5} ${y - r * 1.02} ${x + r * 0.14} ${y - r * 0.98}`, color, fill ? paint(fill) : "none");
-      if (label !== undefined) layer.append(node("text", { x, y: y + 8, "text-anchor": "middle", "font-size": 25 }, label));
+      if (label !== undefined) layer.append(node("text", { x, y: y + 6, "data-room": r * 2 - 8, "text-anchor": "middle", "font-size": 18 }, label));
     },
     line(x1, y1, x2, y2, color = "ink") { inside(x1, y1); inside(x2, y2); stroke(handLine(x1, y1, x2, y2), color); },
     arrow(x1, y1, x2, y2, color = "ink") {
@@ -255,8 +256,19 @@ addEventListener("DOMContentLoaded", () => {
   snap();
   addEventListener("resize", snap);
   document.fonts.ready.then(snap);
-  if (location.hash.startsWith("#check")) check(Number(location.hash.slice(6)) || 0);
+  if (location.hash.startsWith("#check")) {
+    Promise.all([...document.fonts].map((font) => font.load())).then(() => check(Number(location.hash.slice(6)) || 0));
+  }
 });
+
+function checkLabels() {
+  for (const label of document.querySelectorAll("svg.figure text")) {
+    const size = label.getBBox();
+    const view = label.ownerSVGElement.viewBox.baseVal;
+    if (size.width > Number(label.dataset.room ?? Infinity)) problems.push(`The label "${label.textContent}" is ${Math.ceil(size.width)} wide and does not fit its shape`);
+    if (size.x < -2 || size.x + size.width > view.width + 2) problems.push(`The label "${label.textContent}" runs off the picture`);
+  }
+}
 
 function check(choice) {
   document.querySelectorAll(".predict button")[choice]?.click();
@@ -266,8 +278,14 @@ function check(choice) {
     for (const value of [input.min || 0, input.max || 100, start]) {
       input.value = value;
       input.dispatchEvent(new Event("input"));
+      checkLabels();
     }
   }
+  for (const button of document.querySelectorAll(".play button")) {
+    button.click();
+    checkLabels();
+  }
+  checkLabels();
   const before = document.documentElement.dataset.theme;
   const toggle = document.querySelector(".theme");
   toggle.click();

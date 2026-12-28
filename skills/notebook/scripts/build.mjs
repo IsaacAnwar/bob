@@ -47,6 +47,7 @@ if (/(?:src|href)=["']?(?:https?:)?\/\/|@import|\bfetch\(|import\(|<link\b|<scri
 if (/<style\b|\sstyle=|\.style\b|\.cssText\b/i.test(fragment)) problems.push("Remove custom styles. Use the notebook parts.");
 if (/\b(?:rgba?|hsla?|oklch)\(|(?:fill|stroke|color|background)\b[^;\n]{0,16}#[0-9a-f]{3,8}\b/i.test(fragment)) problems.push("Remove custom colors. Use ink, pen, red, green, or marker.");
 if (/<(?:button|input|select|textarea)\b/i.test(markup.replace(/<section\b[^>]*class="(?:predict|play)"[^>]*>[\s\S]*?<\/section>/gi, ""))) problems.push('Put buttons in <section class="predict"> and sliders in <section class="play">.');
+if (/<(?:select|textarea)\b|<input\b(?![^>]*type=["']?(?:range|checkbox)\b)/i.test(markup)) problems.push("Use only sliders, checkboxes, and buttons as controls.");
 if (predict && !(answer < choices)) problems.push(`Set data-answer to a button position from 0 to ${choices - 1}.`);
 if (lesson) {
   const sliders = (markup.match(/type=["']?range/gi) ?? []).length;
@@ -54,6 +55,18 @@ if (lesson) {
   if (!predict) problems.push('Add a <section class="predict"> question.');
   if (!/class="play"/.test(markup)) problems.push('Add a <section class="play"> with the picture.');
   if (!/class="takeaway"/.test(markup)) problems.push('Add a <p class="takeaway"> sentence.');
+}
+const amounts = "one|two|three|four|many|more|less|fewer|no|zero|same|different|big|bigger|small|smaller|high|higher|low|lower";
+const wording = [
+  [/[\u2013\u2014]|&[mn]dash;/, "Replace the dash with a full stop or a comma"],
+  [new RegExp(`(?:^|[.!?]\\s+)(?:${amounts})\\s[^,.!?:;]{1,40},\\s(?:${amounts})\\s[^,.!?:;]{1,40}(?=$|[.!?:;])`, "i"), "Replace the slogan with a full sentence that states the fact"],
+  [/\bnot (?:just|only|merely)\b[^.!?]{1,80}\bbut\b/i, 'Replace "not just X, but Y" with a direct statement'],
+  [/(?:^|[.!?]\s+)(?:The|And the) \w+\?\s+\S/, "Replace the question you answer yourself with a statement"],
+  [/\b(?:crucial|delv(?:e|es|ing)|leverag(?:e|es|ing)|pivotal|seamless(?:ly)?|tapestry|testament|showcas(?:e|es|ing)|unlock(?:s|ing)?)\b/i, "Use a plainer word"],
+];
+const lines = markup.split(/<\/?(?:h[1-6]|p|li|td|th|button|summary|label|div|section|ol|ul|tr|table|details|svg|input|pre)\b[^>]*>/i).map(plain).filter(Boolean);
+for (const line of lines) {
+  for (const [pattern, advice] of wording) if (pattern.test(line)) problems.push(`${advice}: "${line}"`);
 }
 for (const script of scripts) {
   try {
@@ -89,6 +102,7 @@ stop();
 
 const fonts = [
   ["Caveat", "400 700", "caveat-400_700-latin.woff2"],
+  ["Shantell Sans", "300 800", "shantell_sans-300_800-latin.woff2"],
   ["Newsreader", "400 700", "newsreader-400_700-latin.woff2"],
   ["JetBrains Mono", "400 600", "jetbrains_mono-400_600-latin.woff2"],
 ].filter(([family]) => family !== "JetBrains Mono" || /<(?:code|pre)\b/i.test(markup));

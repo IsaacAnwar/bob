@@ -6,13 +6,15 @@ const root = join(import.meta.dirname, "..");
 const packages = join(root, "runtime", "node_modules");
 const pi = join(packages, "@earendil-works", "pi-coding-agent", "dist", "bundle", "cli.js");
 const tformula = join(packages, "tformula", "dist", "cli.js");
+const interactivePi = join(root, "bin", "bob-interactive.mjs");
 const skill = join(root, "skills", "learn", "SKILL.md");
 const lesson = join(root, "skills", "lesson", "SKILL.md");
 const notebook = join(root, "skills", "notebook", "SKILL.md");
+const plainWords = join(root, "skills", "plain-words", "SKILL.md");
 const args = process.argv.slice(2);
 
 if (!existsSync(pi)) {
-  console.error("Run npm run setup from the Pi Learning Config checkout before starting Pi.");
+  console.error("Run npm run setup from the Bob checkout before starting Bob.");
   process.exit(1);
 }
 
@@ -28,10 +30,16 @@ if (!adminCommands.has(args[0])) {
   const flags = separator < 0 ? args : args.slice(0, separator);
   const interactive = process.stdin.isTTY && process.stdout.isTTY &&
     !flags.some((arg) => nonInteractiveFlags.has(arg) || arg.startsWith("--mode="));
-  launchArgs = ["--skill", skill, "--skill", lesson, "--skill", notebook, "--append-system-prompt", skill, ...args];
+  launchArgs = [
+    ...[skill, lesson, notebook, plainWords].flatMap((path) => ["--skill", path]),
+    ...[skill, plainWords].flatMap((path) => ["--append-system-prompt", path]),
+    ...args,
+  ];
 
   if (interactive) {
-    launchArgs.unshift("--extension", join(root, "integrations", "learning-header.ts"));
+    entry = interactivePi;
+    launchArgs.unshift("--extension", join(root, "interface", "bob.ts"), "--theme", join(root, "themes"));
+    if (!flags.includes("--use-theme")) launchArgs.unshift("--use-theme", "bob-light/bob-dark");
     const { PI_LEARN_MATH, TERM, TERM_PROGRAM, TMUX, STY, ZELLIJ, MOSH_CONNECTION, TFORMULA_ACTIVE } = process.env;
     const wrapped = TFORMULA_ACTIVE === "1";
     const multiplexer = TMUX || STY || ZELLIJ || MOSH_CONNECTION || /^(screen|tmux)([-.]|$)/i.test(TERM ?? "");
@@ -47,7 +55,7 @@ if (!adminCommands.has(args[0])) {
       );
       if (!wrapped) {
         entry = tformula;
-        launchArgs = ["--no-history", "--", process.execPath, pi, ...launchArgs];
+        launchArgs = ["--no-history", "--", process.execPath, interactivePi, ...launchArgs];
       }
     }
   }

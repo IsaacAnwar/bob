@@ -13,7 +13,7 @@ For an interactive page about one idea, follow the `lesson` skill for the teachi
 
 Save only the content to `~/Lessons/source/<slug>.html`: an `<h1>`, then the parts below. Leave out `<html>`, `<head>`, and the theme button.
 
-Keep it to one idea per page and 400 words at most. Let a picture do the explaining and keep the words around it short. Pick only the parts the idea needs.
+Keep it to one idea per page and 400 words at most. Let a picture do the explaining and keep the words around it short. Write every line, including headings and labels, by the `plain-words` skill. Pick only the parts the idea needs.
 
 | Part | Write |
 |---|---|
@@ -27,6 +27,7 @@ Keep it to one idea per page and 400 words at most. Let a picture do the explain
 | Table, code | `<table>` with `<thead>`, `<pre><code>` |
 | Guess first | `<section class="predict" data-answer="1">` holding a `<p>`, two or three `<button>`, and `<p class="why">`. Positions count from 0. Everything from the picture on stays hidden until they choose. |
 | Slider | `<section class="play">` holding an `<svg id="fig">` and `<label>Name <input type="range" name="k" min="0" max="1" step="0.1" value="0.5"></label>` |
+| Button, on or off | Inside the play section, `<button type="button" id="again">` with a click listener that redraws, or `<label><input type="checkbox" name="on"> Name</label>`, which `play` passes as true or false |
 | Last line | `<p class="takeaway">` |
 | Math | `\( ... \)` in a sentence, `\[ ... \]` on its own |
 
@@ -36,13 +37,13 @@ Put `<svg id="fig"></svg>` where the picture goes and draw it in one `<script>` 
 
 **Graphs.** `const fig = plot("#fig", { x: [0, 1], y: [0, 4], xlabel, ylabel })` gives `curve(fn, color)`, `line(x1, y1, x2, y2, color)`, `dot(x, y, label, color)`, `area(fn, from, to, color)`, and `text(x, y, words, color)`, all in graph units.
 
-**Diagrams.** `const fig = sketch("#fig", { width: 640, height: 320, name: "What it shows" })` gives hand-drawn `box(x, y, w, h, label, color, fill)`, `circle(x, y, r, label, color, fill)`, `line(x1, y1, x2, y2, color)`, `arrow(x1, y1, x2, y2, color)`, and `text(x, y, words, color)`. Letters are about 10 wide, so size boxes to fit their labels. Leave 40 between shapes for arrows.
+**Diagrams.** `const fig = sketch("#fig", { height: 320, name: "What it shows" })` is always 640 wide and gives hand-drawn `box(x, y, w, h, label, color, fill)`, `circle(x, y, r, label, color, fill)`, `line(x1, y1, x2, y2, color)`, `arrow(x1, y1, x2, y2, color)`, and `text(x, y, words, color)`. Letters are about 11 wide, so size boxes to fit their labels. Leave 40 between shapes for arrows.
 
 **Sliders.** `play(({ k }) => { ... })` runs at the start and on every move. It clears the drawings inside the play section first, so draw everything there each time.
 
 ## Keep every page the same
 
-These parts, five colors, and three fonts are the whole kit. The build rejects custom styles, other colors, and other libraries. If a page seems to need something else, find the simpler picture that fits the kit.
+These parts, five colors, and four fonts are the whole kit. The build rejects custom styles, other colors, other libraries, and slogan-like wording. If a page seems to need something else, find the simpler picture that fits the kit.
 
 ## Build it
 
