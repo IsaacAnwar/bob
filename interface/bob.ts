@@ -1,6 +1,7 @@
 import { basename } from "node:path";
 import { VERSION, keyText, type ExtensionAPI, type ExtensionContext, type Theme } from "@earendil-works/pi-coding-agent";
 import { matchesKey, truncateToWidth, wrapTextWithAnsi, type TUI } from "@earendil-works/pi-tui";
+import { installActivity } from "./activity.ts";
 import { BobEditor } from "./editor.ts";
 import { connectedModel, createFooter } from "./footer.ts";
 import { isKeypress, showWelcome } from "./welcome.ts";
@@ -28,6 +29,7 @@ function createHeader(theme: Theme, notices: string[]) {
           [firstKey("app.interrupt"), "stop"],
           [firstKey("app.model.select"), "choose a model"],
           [firstKey("app.thinking.cycle"), "change thinking"],
+          [firstKey("app.thinking.toggle"), "show thinking"],
           ["/hotkeys", "all shortcuts"],
         ].filter(([key]) => key);
         const column = Math.max(...shortcuts.map(([key]) => key.length)) + 3;
@@ -48,6 +50,7 @@ function createHeader(theme: Theme, notices: string[]) {
 export default function (pi: ExtensionAPI) {
   let notices: string[] = [];
   let greet = false;
+  let live = false;
   let releaseNotices: (() => void) | undefined;
   let dismissWelcome: (() => void) | undefined;
 
@@ -57,7 +60,7 @@ export default function (pi: ExtensionAPI) {
   }
 
   function welcome(ctx: ExtensionContext, tui: TUI) {
-    const close = showWelcome(tui, () => ctx.ui.theme, !connectedModel(ctx));
+    const close = showWelcome(tui, ctx.ui.theme, !connectedModel(ctx));
     const stopListening = ctx.ui.onTerminalInput((data) => {
       if (!isKeypress(data)) return undefined;
       dismiss();
@@ -94,16 +97,20 @@ export default function (pi: ExtensionAPI) {
   pi.on("resources_discover", (_event, ctx) => {
     if (ctx.mode !== "tui") return;
     releaseNotices?.();
+    const { theme: palette } = ctx.ui;
+    live = true;
+    installActivity(palette);
     let tui: TUI | undefined;
     ctx.ui.setHeader((headerTui, theme) => {
       tui = headerTui;
       return createHeader(theme, notices);
     });
-    ctx.ui.setFooter((_tui, theme, data) => createFooter(pi, ctx, theme, data));
+    ctx.ui.setFooter((_tui, theme, data) => createFooter(pi, ctx, theme, data, () => live));
     ctx.ui.setEditorComponent((editorTui, editorTheme, keybindings) =>
-      new BobEditor(editorTui, editorTheme, keybindings, () => ctx.ui.theme));
-    ctx.ui.setWorkingIndicator({ frames: WAVE.map((frame) => ctx.ui.theme.fg("borderAccent", frame)), intervalMs: 110 });
+      new BobEditor(editorTui, editorTheme, keybindings, palette));
+    ctx.ui.setWorkingIndicator({ frames: WAVE.map((frame) => palette.fg("borderAccent", frame)), intervalMs: 110 });
     ctx.ui.setWorkingMessage(`thinking  ${firstKey("app.interrupt")} to stop`);
+    ctx.ui.setHiddenThinkingLabel("");
     setTitle(ctx);
     if (greet && tui) welcome(ctx, tui);
     greet = false;
@@ -114,6 +121,7 @@ export default function (pi: ExtensionAPI) {
   });
   pi.on("agent_start", dismiss);
   pi.on("session_shutdown", () => {
+    live = false;
     releaseNotices?.();
     dismiss();
   });

@@ -105,6 +105,7 @@ TFormula renders equation images on macOS and Linux in terminals with compatible
 ## Customize
 
 - Bob opens with a small welcome box. Start typing and it goes away. Press Ctrl+O for shortcuts, startup notices, the Git branch, cost, and extension status.
+- While Bob works, each step is one short line with a moving bar. Click a line to open it, or press Ctrl+O to open them all. Ctrl+T shows the model's thinking.
 - The interface is in [`interface`](interface), and its light and dark colors are in [`themes`](themes). Use another theme for one session with `bob --use-theme dark`.
 - When Bob is running, it skips `pi-open-tui`, `pi-powerline-footer`, and `neon-header` because they draw over the same parts of the screen. Your Pi settings stay as they are, and plain `pi` still loads them. Bob also hides Pi's update notices.
 - Edit [the learning skill](skills/learn/SKILL.md) and start a new session to pick up changes.

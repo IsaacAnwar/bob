@@ -15,7 +15,7 @@ export function isKeypress(data: string) {
   return data.length > 0 && !isKeyRelease(data) && !TERMINAL_REPORT.test(data) && !MOUSE.test(data);
 }
 
-export function showWelcome(tui: TUI, theme: () => Theme, needsLogin: boolean) {
+export function showWelcome(tui: TUI, palette: Theme, needsLogin: boolean) {
   let step = 0;
   let handle: OverlayHandle | undefined;
   const timer = setInterval(() => {
@@ -27,7 +27,6 @@ export function showWelcome(tui: TUI, theme: () => Theme, needsLogin: boolean) {
   const component = {
     invalidate() {},
     render(width: number) {
-      const palette = theme();
       const border = (text: string) => palette.fg("borderMuted", text);
       const key = (name: string, label: string) => palette.fg("accent", name) + palette.fg("muted", ` ${label}`);
       const row = (text = "") => border("│") + center(text, width - 2) + border("│");

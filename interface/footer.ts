@@ -56,14 +56,16 @@ function modelStatus(pi: ExtensionAPI, ctx: ExtensionContext, theme: Theme, room
   return layouts.find((layout) => visibleWidth(layout) <= room) ?? name;
 }
 
-export function createFooter(pi: ExtensionAPI, ctx: ExtensionContext, theme: Theme, data: ReadonlyFooterDataProvider) {
+export function createFooter(pi: ExtensionAPI, ctx: ExtensionContext, theme: Theme, data: ReadonlyFooterDataProvider, isLive: () => boolean) {
+  let lines: string[] = [];
   return {
     invalidate() {},
     render(width: number) {
+      if (!isLive()) return lines.map((line) => truncateToWidth(line, width, ""));
       const folder = ctx.cwd === homedir() ? "~" : basename(ctx.cwd) || ctx.cwd;
       const place = theme.fg("accent", `▪ ${folder}`);
       const room = width - MARGIN * 2 - Math.min(visibleWidth(place), MAX_FOLDER_WIDTH) - 2;
-      const lines = [spread(place, modelStatus(pi, ctx, theme, room), width)];
+      lines = [spread(place, modelStatus(pi, ctx, theme, room), width)];
       if (ctx.ui.getToolsExpanded()) {
         const branch = data.getGitBranch();
         const extras = [...data.getExtensionStatuses().values()].map((text) => text.replace(/\s+/g, " ").trim()).filter(Boolean).map((text) => theme.fg("muted", text));

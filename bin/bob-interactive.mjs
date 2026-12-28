@@ -16,6 +16,7 @@ settings.getGlobalSettings = function () {
   return { ...current, packages };
 };
 settings.getQuietStartup = () => true;
+settings.getHideThinkingBlock = () => true;
 settings.getCollapseChangelog = () => true;
 DefaultPackageManager.prototype.checkForAvailableUpdates = async () => [];
 process.env.PI_SKIP_VERSION_CHECK ??= "1";

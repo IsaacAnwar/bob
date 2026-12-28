@@ -8,11 +8,11 @@ const MIN_FRAME_WIDTH = 24;
 const PLACEHOLDER = "Ask Bob anything";
 
 export class BobEditor extends CustomEditor {
-  private readonly palette: () => Theme;
+  private readonly palette: Theme;
   private hiddenAbove = 0;
   private hiddenBelow = 0;
 
-  constructor(tui: TUI, editorTheme: EditorTheme, keybindings: KeybindingsManager, palette: () => Theme) {
+  constructor(tui: TUI, editorTheme: EditorTheme, keybindings: KeybindingsManager, palette: Theme) {
     super(tui, editorTheme, keybindings);
     this.palette = palette;
   }
@@ -30,7 +30,7 @@ export class BobEditor extends CustomEditor {
   render(width: number) {
     if (width < MIN_FRAME_WIDTH) return super.render(width);
 
-    const theme = this.palette();
+    const theme = this.palette;
     const border = (text: string) => this.borderColor(text);
     const inner = width - LEFT - RIGHT;
     const lines = super.render(inner);
