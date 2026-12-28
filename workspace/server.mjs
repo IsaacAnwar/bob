@@ -11,6 +11,8 @@ const files = {
   "/": [join(publicFolder, "index.html"), "text/html; charset=utf-8"],
   "/app.css": [join(publicFolder, "app.css"), "text/css"],
   "/app.js": [join(publicFolder, "app.js"), "text/javascript"],
+  "/flight.js": [join(publicFolder, "flight.js"), "text/javascript"],
+  "/three.js": [join(publicFolder, "three.js"), "text/javascript"],
   "/paper.css": [join(notebookAssets, "paper.css"), "text/css"],
   "/fonts/ui.woff2": [join(notebookAssets, "fonts", "instrument_sans-400_700-latin.woff2"), "font/woff2"],
   "/fonts/code.woff2": [join(notebookAssets, "fonts", "jetbrains_mono-400_600-latin.woff2"), "font/woff2"],

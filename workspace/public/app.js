@@ -47,7 +47,7 @@ function dressLinks(where) {
     const lesson = lessonIn(link);
     if (!lesson) continue;
     link.className = "open-lesson";
-    link.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500h8.500L19 8v12.500H6zM14 3.500V8.500h5M9 13h7M9 16.500h7"/></svg><span><b></b><small>Open the lesson</small></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+    link.innerHTML = '<i class="sheet" aria-hidden="true"></i><span><b></b><small>Open the lesson</small></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
     link.querySelector("b").textContent = lesson.title;
     link.title = link.href;
   }
@@ -134,7 +134,8 @@ function setClosed() {
 function pageButton({ slug, title }) {
   const button = document.createElement("button");
   button.type = "button";
-  button.textContent = title;
+  button.innerHTML = '<i class="sheet" aria-hidden="true"></i><span></span>';
+  button.lastChild.textContent = title;
   if (slug === app.page) button.setAttribute("aria-current", "page");
   button.addEventListener("click", () => { openPage(slug); $("shelf").hidePopover(); });
   const item = document.createElement("li");
@@ -175,7 +176,7 @@ function showDraft(draft) {
   }
   page.hidden = true;
   blank.hidden = false;
-  if (starting || !blank.querySelector(".plan")) blank.innerHTML = '<div class="inside writing"><h1></h1><p>Bob is writing this lesson. It opens here when it is ready.</p><div class="progress"></div><ol class="plan"></ol></div>';
+  if (starting || !blank.querySelector(".plan")) blank.innerHTML = '<div class="inside writing"><h1></h1><p>Bob is writing this lesson. It opens here when it is ready.</p><ol class="plan"></ol></div>';
   blank.querySelector("h1").textContent = draft.title || "New lesson";
   const plan = blank.querySelector(".plan");
   draft.steps.forEach((step, index) => {
@@ -191,16 +192,20 @@ function showDraft(draft) {
   while (plan.children.length > draft.steps.length) plan.lastChild.remove();
   refresh();
 }
-const STARTERS = ["How vaccines work", "What inflation is", "How a neural network learns"];
+const STARTERS = [
+  ["How vaccines work", "M12 3.500l7 2.600v5.400c0 4.300-2.900 7.400-7 9-4.100-1.600-7-4.700-7-9V6.100zM12 8.500v7M8.500 12h7"],
+  ["What inflation is", "M4 19.500h16M6.500 16v-3M11 16v-5.500M15.500 16V8M5.500 8.500L12 4.500l3 1.500 4.500-2.500"],
+  ["How a neural network learns", "M7.500 7.200l3 3.600M7.500 16.800l3-3.600M14 12h3M7.700 6A1.900 1.900 0 1 1 3.900 6a1.900 1.900 0 0 1 3.800 0zM7.700 18a1.900 1.900 0 1 1-3.800 0 1.900 1.900 0 0 1 3.800 0zM14 12a1.900 1.900 0 1 1-3.800 0 1.900 1.900 0 0 1 3.800 0zM20.800 12a1.900 1.900 0 1 1-3.800 0 1.900 1.900 0 0 1 3.800 0z"],
+];
 function showWelcome() {
   page.hidden = true;
   blank.hidden = false;
   blank.innerHTML = '<div class="inside"><div class="left"><h1>What do you want to learn?</h1><p>Name any topic in the chat, even one you know nothing about. Bob starts from the beginning, explains one step at a time, and ends with a short test.</p><h2>Topics to try</h2><ul class="rows starters"></ul></div><div class="right"><h2>Your pages</h2></div></div>';
-  for (const topic of STARTERS) {
+  for (const [topic, drawing] of STARTERS) {
     const button = document.createElement("button");
     button.type = "button";
-    button.innerHTML = '<span></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
-    button.firstChild.textContent = topic;
+    button.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${drawing}"/></svg><span></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
+    button.querySelector("span").textContent = topic;
     button.disabled = !app.live;
     button.addEventListener("click", () => say(`Teach me ${topic[0].toLowerCase()}${topic.slice(1)}`));
     const item = document.createElement("li");
@@ -298,6 +303,30 @@ $("divider").addEventListener("keydown", (event) => {
   if (change) setWidth(parseInt(getComputedStyle(document.body).getPropertyValue("--chat"), 10) + change);
 });
 
+let flight = null;
+const announceFlight = () => { if (flight) page.contentWindow?.postMessage({ bob: true, flight: true }, "*"); };
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  import("/flight.js").then(({ createFlight }) => { flight = createFlight(); announceFlight(); }).catch(() => { flight = null; });
+}
+function onScreen(place) {
+  const frame = page.getBoundingClientRect();
+  return { ...place, x: frame.left + Number(place?.x), y: frame.top + Number(place?.y) };
+}
+function landing() {
+  const box = talk.getBoundingClientRect();
+  const message = [...talk.querySelectorAll(".said.you")].at(-1)?.getBoundingClientRect();
+  const x = message ? message.left + Math.min(34, message.width / 2) : box.left + box.width / 2;
+  const y = message ? message.top + message.height / 2 : box.bottom - 20;
+  return { x, y: Math.max(box.top + 20, Math.min(box.bottom - 16, y)) };
+}
+function sendPlane(from) {
+  flight?.fly(onScreen(from), landing, () => {
+    const message = [...talk.querySelectorAll(".said.you")].at(-1);
+    message?.classList.add("landed");
+    message?.addEventListener("animationend", () => message.classList.remove("landed"), { once: true });
+  });
+}
+
 addEventListener("message", (event) => {
   if (event.source !== page.contentWindow || !event.data?.bob) return;
   const data = event.data;
@@ -312,6 +341,11 @@ addEventListener("message", (event) => {
       if (text) notes[step] = text;
     }
     page.contentWindow.postMessage({ bob: true, notes }, "*");
+    announceFlight();
+  }
+  if (data.type === "cue" && ["hover", "open", "type", "gone"].includes(data.name)) {
+    flight?.cue(data.name, data.name === "type" ? { length: Number(data.length) || 0 } : onScreen(data));
+    return;
   }
   if (data.type === "note" && Number.isInteger(data.step)) store.set(`note-${app.page}-${data.step}`, String(data.text).slice(0, 4000));
   if (data.type === "step") Object.assign(app, { step: Number(data.step) || 1, title: String(data.title).slice(0, 120), quiz: Boolean(data.quiz), steps: Array.isArray(data.steps) ? data.steps.slice(0, 9).map((each) => ({ name: String(each.name).slice(0, 40), seen: Boolean(each.seen) })) : [] });
@@ -319,12 +353,13 @@ addEventListener("message", (event) => {
     const about = String(data.words).slice(0, 600);
     const question = String(data.question ?? "").trim().slice(0, 600);
     fold(false, !question);
-    if (question) say(quoted(about, question));
+    if (question) { say(quoted(about, question)); sendPlane(data.from); }
     else { setQuote(about); words.focus(); }
   }
   if (data.type === "stuck") {
     fold(false);
     say(`I don't get step ${Number(data.step) || 1}, "${String(data.title).slice(0, 120)}". Explain it another way.`);
+    sendPlane(data.from);
   }
   if (data.type === "result") {
     fold(false);
@@ -332,6 +367,7 @@ addEventListener("message", (event) => {
     say(missed.length
       ? `I got ${Number(data.right)} of ${Number(data.total)} on the test. Go over what I missed:\n${missed.map((each) => `- ${String(each.question).slice(0, 240)} I picked "${String(each.picked).slice(0, 160)}".`).join("\n")}`
       : `I got all ${Number(data.total)} right. Ask me something harder about this.`);
+    sendPlane(data.from);
   }
   refresh();
 });

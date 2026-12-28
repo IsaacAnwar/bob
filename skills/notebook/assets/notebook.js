@@ -14,6 +14,7 @@ const ICONS = {
   simple: '<path d="M5 7h14M5 12h9M5 17h5"/>',
   example: '<path d="M4.500 5.500h6v6h-6zM13.500 12.500h6v6h-6zM13.500 8.500h6M4.500 15.500h6"/>',
   why: '<path d="M9 9a3 3 0 1 1 4.500 2.600c-1 .6-1.500 1.200-1.500 2.400M12 17.500v.01"/><circle cx="12" cy="12" r="9"/>',
+  pencil: '<path d="M4.500 19.500l1-4.200L16.300 4.500a1.800 1.800 0 0 1 2.500 0l.7.7a1.800 1.800 0 0 1 0 2.500L8.700 18.500zM14.200 6.600l3.200 3.200"/>',
   cross: '<path d="M7 7l10 10M17 7L7 17"/>',
   tick: '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
 };
@@ -30,6 +31,10 @@ function remember(key, value) {
 }
 function tell(message) {
   if (embedded) window.parent.postMessage({ bob: true, ...message }, "*");
+}
+function middle(element) {
+  const area = element.getBoundingClientRect();
+  return { x: area.left + area.width / 2, y: area.top };
 }
 function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
@@ -245,7 +250,7 @@ function snapToLines(spread) {
   if (spread.classList.contains("test")) return;
   const row = parseFloat(getComputedStyle(document.body).getPropertyValue("--row"));
   for (const block of words.children) {
-    if (block.matches(".notes")) continue;
+    if (block.matches(".note-line")) continue;
     block.style.marginBottom = "0px";
     const height = block.getBoundingClientRect().height;
     const rest = Math.ceil(height / row - 0.03) * row - height;
@@ -346,8 +351,8 @@ function build() {
       turn.prepend(back);
     }
     if (embedded && !quiz) {
-      const stuck = make("button", "quiet-button stuck", "I don't get this step");
-      stuck.addEventListener("click", () => tell({ type: "stuck", step: index + 1, title: heading }));
+      const stuck = make("button", "quiet-button stuck", `${icon("why")}I don't get this step`);
+      stuck.addEventListener("click", () => tell({ type: "stuck", step: index + 1, title: heading, from: middle(stuck) }));
       turn.append(stuck);
     }
     if (index < parts.length - 1) {
@@ -386,11 +391,28 @@ function notesFor(step) {
     if (embedded) tell({ type: "note", step, text: notes.value });
     else remember(key, notes.value);
   });
-  return notes;
+  const line = make("div", "note-line", icon("pencil"));
+  line.append(notes);
+  return line;
 }
 
 function prepareTest(questions, turn) {
   const answers = [];
+  const pips = make("div", "pips", questions.map(() => "<span></span>").join(""));
+  pips.setAttribute("role", "img");
+  const mark = () => {
+    questions.forEach((question, position) => {
+      const answer = answers[position];
+      const pip = pips.children[position];
+      const state = answer ? answer.right ? "right" : "wrong" : "";
+      if (pip.className === state) return;
+      pip.className = state;
+      pip.innerHTML = answer ? icon(answer.right ? "tick" : "cross") : "";
+    });
+    pips.setAttribute("aria-label", `${answers.filter(Boolean).length} of ${questions.length} questions answered`);
+  };
+  mark();
+  turn.prepend(pips);
   const finish = () => {
     if (answers.filter(Boolean).length < questions.length) return;
     const right = answers.filter((answer) => answer.right).length;
@@ -404,6 +426,7 @@ function prepareTest(questions, turn) {
     const retry = make("button", "quiet-button retry", "Retry the test");
     retry.addEventListener("click", () => {
       answers.length = 0;
+      mark();
       score.remove();
       for (const button of buttons) button.remove();
       turn.classList.remove("scored");
@@ -418,11 +441,11 @@ function prepareTest(questions, turn) {
     buttons.push(retry);
     if (embedded) {
       const talk = make("button", "pen-button talk", missed.length ? "Go over these with Bob" : "Ask Bob for harder questions");
-      talk.addEventListener("click", () => tell({ type: "result", right, total: questions.length, missed }));
+      talk.addEventListener("click", () => tell({ type: "result", right, total: questions.length, missed, from: middle(talk) }));
       buttons.push(talk);
     }
     turn.classList.add("scored");
-    turn.prepend(score);
+    pips.after(score);
     turn.append(...buttons);
   };
   questions.forEach((question, position) => {
@@ -456,6 +479,7 @@ function prepareTest(questions, turn) {
         why.hidden = false;
         again.hidden = correct;
         answers[position] = { right: correct, step, question: question.querySelector("p").textContent, picked, correct: best };
+        mark();
         finish();
       });
     });
@@ -474,7 +498,7 @@ const QUICK = [["simple", "Explain this more simply"], ["example", "Give me an e
 
 function prepareAsking() {
   if (!embedded) return;
-  const hint = make("div", "hint", `${icon("chat")}Ask Bob`);
+  const hint = make("div", "hint", `${icon("chat")}<span>Ask Bob</span>`);
   hint.hidden = true;
   hint.setAttribute("aria-hidden", "true");
   const asker = make("div", "asker", `<div class="field"><input type="text" maxlength="600" placeholder="Ask Bob about this" aria-label="Your question about this text" autocomplete="off"><button type="button" aria-label="Send">${icon("up")}</button></div><div class="quick">${QUICK.map(([name, words]) => `<button type="button">${icon(name)}${words}</button>`).join("")}</div>`);
@@ -485,6 +509,8 @@ function prepareAsking() {
   const input = asker.querySelector("input");
   let quote = "";
   let source = null;
+  const cue = (name, more) => tell({ type: "cue", name, ...more });
+  const note = { x: 0, y: 0 };
 
   const close = (refocus) => {
     if (asker.hidden) return;
@@ -493,6 +519,7 @@ function prepareAsking() {
     source?.classList.remove("asking");
     if (refocus) source?.focus({ preventScroll: true });
     source = null;
+    cue("gone");
   };
   const open = (words, area, block) => {
     close();
@@ -505,15 +532,21 @@ function prepareAsking() {
     const top = below + asker.offsetHeight < innerHeight - 8 ? below : Math.max(8, area.top - asker.offsetHeight - 14);
     asker.style.left = `${Math.max(12, Math.min(innerWidth - asker.offsetWidth - 12, area.left))}px`;
     asker.style.top = `${Math.min(top, innerHeight - asker.offsetHeight - 8)}px`;
+    asker.classList.toggle("above", asker.offsetTop < area.top);
+    const roomy = asker.offsetLeft + asker.offsetWidth + 84 < innerWidth;
+    note.x = asker.offsetLeft + asker.offsetWidth + (roomy ? 42 : -40);
+    note.y = asker.offsetTop + (roomy ? 46 : -34);
+    cue("open", note);
     if (block) input.focus({ preventScroll: true });
   };
   const send = (question) => {
-    tell({ type: "ask", words: quote, question });
+    tell({ type: "ask", words: quote, question, from: note });
     getSelection().removeAllRanges();
     close();
   };
   const sendTyped = () => send(input.value.trim() || QUICK[0][1]);
   asker.querySelector(".field button").addEventListener("click", sendTyped);
+  input.addEventListener("input", () => cue("type", { length: input.value.length }));
   input.addEventListener("keydown", (event) => { if (event.key === "Enter" && !event.isComposing) sendTyped(); });
   asker.querySelectorAll(".quick button").forEach((button, index) => button.addEventListener("click", () => send(QUICK[index][1])));
 
@@ -526,9 +559,10 @@ function prepareAsking() {
       hint.hidden = false;
       const area = block.getBoundingClientRect();
       hint.style.left = `${Math.max(8, area.right - hint.offsetWidth)}px`;
-      hint.style.top = `${Math.min(innerHeight - 94, area.bottom - 5)}px`;
+      hint.style.top = `${Math.min(innerHeight - 98, area.bottom - 6)}px`;
+      cue("hover", { x: hint.offsetLeft + 21, y: hint.offsetTop + 13 });
     });
-    block.addEventListener("pointerleave", () => { hint.hidden = true; });
+    block.addEventListener("pointerleave", () => { hint.hidden = true; if (asker.hidden) cue("gone"); });
     block.addEventListener("click", (event) => {
       if (event.target.closest("a, button, input, label") || !getSelection().isCollapsed) return;
       event.stopPropagation();
@@ -552,7 +586,7 @@ function prepareAsking() {
   });
   addEventListener("pointerdown", (event) => { if (!asker.contains(event.target) && !source?.contains(event.target)) close(); });
   addEventListener("keydown", (event) => { if (event.key === "Escape") close(true); });
-  addEventListener("scroll", () => { hint.hidden = true; close(); }, true);
+  addEventListener("scroll", () => { if (!hint.hidden) cue("gone"); hint.hidden = true; close(); }, true);
   addEventListener("resize", () => close());
 }
 
@@ -584,6 +618,7 @@ addEventListener("DOMContentLoaded", () => {
   addEventListener("message", (event) => {
     if (event.source !== window.parent || !event.data?.bob) return;
     if (event.data.theme) setTheme(event.data.theme);
+    if (event.data.flight) document.documentElement.dataset.flight = "yes";
     if (event.data.step) show(event.data.step - 1);
     for (const [step, text] of Object.entries(event.data.notes ?? {})) {
       const notes = document.querySelector(`.notes[data-step="${Number(step)}"]`);
