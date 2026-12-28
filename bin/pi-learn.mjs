@@ -47,9 +47,7 @@ if (!adminCommands.has(args[0])) {
     const rendererReady = existsSync(tformula) && existsSync(join(packages, ".tformula-ready"));
 
     if (PI_LEARN_MATH !== "0" && (wrapped || (rendererReady && kittyTerminal))) {
-      // Herdr displays TFormula's image placements on the regular screen.
       launchArgs.unshift(
-        "--tui-mode", "regular",
         "--extension", join(root, "integrations", "raw-latex.ts"),
         "--extension", join(root, "integrations", "plain-editor.ts"),
       );

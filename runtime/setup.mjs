@@ -63,4 +63,4 @@ for (const file of ["settings.json", "keybindings.json"]) {
   }
 }
 
-console.log("Start Pi from this folder with npm start.");
+console.log("Start Bob from this folder with npm start.");

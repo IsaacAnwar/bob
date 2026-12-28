@@ -2,6 +2,8 @@
 
 Bob is Pi Learn, a tutoring setup for the Pi terminal agent. Ask for a worked example, check your reasoning, or get one hint at a time. Read typeset LaTeX right in Herdr or a compatible terminal.
 
+![Bob's welcome box, with a blue and red bob wordmark above the words What are we learning today](docs/images/welcome.png)
+
 [Install](#install) · [Try a prompt](#try-a-prompt) · [Use in Herdr](#use-in-herdr)
 
 ![Pi Learn in Herdr, comparing cross-entropy loss for true-class probabilities of 0.9 and 0.1 with typeset equations](docs/images/cross-entropy.png)
@@ -94,7 +96,7 @@ Use the full launcher path printed by `sh ./install.sh` as the value in `program
 }
 ```
 
-Merge this entry into the existing JSON, then start a new Pi session from Herdr's agent menu. The wrapper uses Pi's regular terminal mode so Herdr can display the equation images.
+Merge this entry into the existing JSON, then start a new Pi session from Herdr's agent menu. Bob fills the terminal and keeps the input box at the bottom. If equation images don't show in your terminal, start it with `bob --tui-mode regular`.
 
 ## Terminal math
 
@@ -102,6 +104,9 @@ TFormula renders equation images on macOS and Linux in terminals with compatible
 
 ## Customize
 
+- Bob opens with a small welcome box. Start typing and it goes away. Press Ctrl+O for shortcuts, startup notices, the Git branch, cost, and extension status.
+- The interface is in [`interface`](interface), and its light and dark colors are in [`themes`](themes). Use another theme for one session with `bob --use-theme dark`.
+- When Bob is running, it skips `pi-open-tui`, `pi-powerline-footer`, and `neon-header` because they draw over the same parts of the screen. Your Pi settings stay as they are, and plain `pi` still loads them. Bob also hides Pi's update notices.
 - Edit [the learning skill](skills/learn/SKILL.md) and start a new session to pick up changes.
 - On an existing Pi installation, you can install just the skill with `pi install git:github.com/IsaacAnwar/bob` and invoke it with `/skill:learn`.
 - The original header and the `/clear`, `/exit`, and `/session-usage` extensions are in [the optional Herdr package](config/extras). Install it with `~/.local/bin/pi-learn install "$PWD/config/extras"` from this checkout if those commands aren't already installed. The [Open TUI preferences](config/open-tui.json) are for the optional `pi-open-tui` package.
