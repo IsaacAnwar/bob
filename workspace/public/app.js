@@ -201,6 +201,9 @@ function showWelcome() {
   page.hidden = true;
   blank.hidden = false;
   blank.innerHTML = '<div class="inside"><div class="left"><h1>What do you want to learn?</h1><p>Name any topic in the chat, even one you know nothing about. Bob starts from the beginning, explains one step at a time, and ends with a short test.</p><h2>Topics to try</h2><ul class="rows starters"></ul></div><div class="right"><h2>Your pages</h2></div></div>';
+  const face = document.querySelector(".mark").cloneNode(true);
+  face.classList.remove("mark");
+  blank.querySelector(".left").prepend(face);
   for (const [topic, drawing] of STARTERS) {
     const button = document.createElement("button");
     button.type = "button";
